@@ -66,7 +66,7 @@ const server = http.createServer((req, res) => {
   if (p === '/api/health') { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, HEAD)); return res.end('{"ok":true}'); }
   const m = p.match(/^\/api\/progress\/([A-Za-z0-9_-]{1,64})$/);
   if (m) {
-    return fs.readFile(path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'progress', m[1] + '.json'), 'utf8', (err, txt) => {
+    return fs.readFile(path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'progress', m[1].slice(0, 12) + '.json'), 'utf8', (err, txt) => {
       if (err) { res.writeHead(404, HEAD); return res.end('Not found'); }
       let d; try { d = JSON.parse(txt); } catch (e) { res.writeHead(500, HEAD); return res.end('Bad progress file'); }
       const out = { id: d.id, pathId: d.pathId, state: d.state, events: d.events, lastReason: d.lastReason, lastError: d.lastError || null, samples: d.samples.slice(-60) };
