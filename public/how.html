@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Mutant works</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="A launchpad where tokens evolve. Launch with a simple setup; new features unlock as the market reaches milestones, under rules locked on-chain at launch.">
+<meta name="theme-color" content="#05040b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<aside class="side"><a class="brand" href="#top"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M4,2 C4,12 22,18 22,28" fill="none" stroke="#7df0dc" stroke-width="2.6" stroke-linecap="round"/><path d="M22,2 C22,12 4,18 4,28" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/><line x1="8" y1="9" x2="18" y2="9" stroke="#ff5d8f" stroke-width="2"/><line x1="8" y1="21" x2="18" y2="21" stroke="#ffc857" stroke-width="2"/></svg>Mutant</a>
+<nav class="menu" aria-label="Sections"><a href="/" data-s="top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 6-4 .01L11 9z"/></svg><span>Overview</span></a><a href="/launch" data-s="launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 3 4 7 3 12h-6c-1-5 0-9 3-12zM9 15l-3 3M15 15l3 3M12 15v5"/></svg><span>Launch</span></a><a href="/#coins-sec" data-s="coins-sec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10.5h4.5a1.5 1.5 0 010 3H9"/></svg><span>Mutants</span></a><a href="/how" data-s="how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8 8h8M8 16h8"/></svg><span>Evolution</span></a><a href="/how#works" data-s="works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>How it works</span></a><a href="/how#rules" data-s="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Rules</span></a><a href="/how#mvp" data-s="mvp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Roadmap</span></a></nav>
+<div class="sidefoot"><div id="sidewallet"></div><a class="btn sm" href="/launch">Launch a token</a><span class="net">Concept build</span></div></aside>
+<div class="main" data-page="how">
+<div class="wrap">
+<div style="height:28px"></div><section id="how"><h2>The evolution path</h2><p class="sub">Every token starts as a simple spore and grows through its stages. Pick an evolution path, then a stage to see what unlocks. Thresholds shown are illustrative examples, not promises of price appreciation.</p>
+<div class="paths" id="paths" role="group" aria-label="Evolution path"></div><p class="psum" id="psum"></p>
+<div class="stages" id="stages"></div>
+<div class="detail hud"><div class="a"><div class="mono t" id="dno"></div><h3 id="dtitle"></h3><p id="ddesc"></p></div>
+<div class="b"><div class="mono">Who can trigger it</div><strong>Anyone, once the condition holds</strong><div class="mono">What it can change</div><strong>Only what was committed at launch</strong></div></div></section>
+<section id="works"><div class="two">
+<div class="box hud"><h3>How it works</h3><ol class="steps"><li><b>1</b><span>Launch with an evolution roadmap, locked on-chain.</span></li><li><b>2</b><span>Hit market milestones through trading and community.</span></li><li><b>3</b><span>New features unlock automatically, for anyone to trigger.</span></li></ol></div>
+<div class="box hud"><h3>Evolution features</h3><ul class="checks"><li>Milestone unlocks</li><li>New mechanics</li><li>Visual upgrades</li><li>Community powers</li></ul></div></div></section>
+<section id="rules"><h2 style="margin-bottom:26px">Mutation you can verify</h2><div class="grid3">
+<div class="tile hud"><div class="mono A">A - T</div><h3>Roadmap locked at launch</h3><p>Thresholds and changes are written to a state account when the token launches. After that, nobody can edit them.</p></div>
+<div class="tile hud"><div class="mono G">G - C</div><h3>Permissionless evolution</h3><p>When the level has held long enough, anyone can run the unlock. No team approval, no waiting on an admin.</p></div>
+<div class="tile hud"><div class="mono C">C - G</div><h3>Resistant to tampering</h3><p>Milestones read a time-averaged price from a pool with minimum liquidity, so a brief pump cannot trigger an evolution.</p></div></div></section>
+<section id="mvp"><h2>Starting small</h2><p class="sub">The first release ships three stages and a public progress tracker for every token.</p><div class="road">
+<div class="tile hud"><div class="mono G" style="text-transform:uppercase">Generation 1</div><ul><li>Three evolution stages per token</li><li>Locked roadmap and milestone registry</li><li>Public progress tracker for each token</li></ul></div>
+<div class="tile hud off"><div class="mono" style="text-transform:uppercase">Future generations</div><ul><li>Reward mechanism</li><li>Governance module</li><li>Ecosystem features</li></ul></div></div></section>
+<div class="band hud"><p class="big2"><span class="grad">Evolve. Adapt. Dominate.</span></p><a class="btn" href="#launch">Launch your token</a></div>
+</div>
+<footer>Mutant is a working name and this site is a concept: the token and creature shown are samples. Milestone values are illustrative examples, not promises of price appreciation. Nothing here is investment advice.</footer>
+</div>
+</div>
+<script src="/launch.js"></script><script src="/wallet.js"></script><script src="/genome.js"></script><script src="/app.js"></script><script src="/launch-ui.js"></script><script src="/bg.js"></script></body></html>

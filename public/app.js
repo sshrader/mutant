@@ -9,7 +9,7 @@
     { name: 'Ascension', n: 1000000, cap: '$1M', range: '$1M+ MC', tag: 'The final form.', unlock: 'Governance and a new ecosystem feature', desc: 'Holders can vote on a limited set of options fixed at launch, and one last feature switches on.' }
   ];
   var SAMPLE_CAP = 142000, picked = 2, uid = 0;
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) { return document.getElementById(id) || document.createElement('div'); };
   var G = '#39ff88', V = '#9d5cff', GOLD = '#ffd35a';
   function helix(cx, amp, y0, y1, turns, ph) { var d = '', n = 40, i, y, x; for (i = 0; i <= n; i++) { y = y0 + (y1 - y0) * i / n; x = cx + amp * Math.sin(i / n * turns * 6.283 + ph); d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1); } return d; }
   // An original creature that evolves across five stages: seed-like spore -> DNA-wrapped -> crystal-backed -> horned -> winged and crowned.
@@ -80,7 +80,7 @@
     var links = {}, ids = ['top', 'coins-sec', 'launch', 'how', 'works', 'rules', 'mvp'];
     Array.prototype.forEach.call(document.querySelectorAll('.menu a'), function (a) { links[a.getAttribute('data-s')] = a; });
     function mark(id) { ids.forEach(function (k) { if (links[k]) { links[k].classList.toggle('on', k === id); if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); } }); }
-    mark('top'); if (!window.IntersectionObserver) return;
+    mark(({ home: 'top', launch: 'launch', how: 'how' })[(document.querySelector('.main') || {}).dataset && document.querySelector('.main').dataset.page] || 'top'); if (!window.IntersectionObserver) return;
     var vis = {}; var io = new IntersectionObserver(function (es) { es.forEach(function (e) { vis[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : null; }); var best = null; ids.forEach(function (k) { if (vis[k] != null && (best === null || vis[k] < vis[best])) best = k; }); if (best) mark(best); }, { rootMargin: '-30% 0px -55% 0px' });
     ids.forEach(function (k) { var el = document.getElementById(k); if (el) io.observe(el); });
   })();

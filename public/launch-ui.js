@@ -46,7 +46,7 @@ function loadFeed(){
   }).catch(function(){f.innerHTML='<div class="lmut">Could not load activity.</div>'});
 }
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.fcard');if(c){e.preventDefault();e.stopPropagation();window.open(c.getAttribute('data-card'),'_blank','noopener')}});
-$('go').onclick=go;
+if($('go'))$('go').onclick=go;
 fetch('/api/config').then(function(r){return r.json()}).then(function(c){cfg=c;if(c.rpc)window.MUTANT_RPC=c.rpc}).catch(function(){}).then(function(){
   var saved=ls('mutant.coin');if(saved){try{coin=JSON.parse(saved);drawCoin()}catch(e){}}
   var g=window.MutantWallet.get();wallet=g.wallet;addr=g.addr;drawWallet();

@@ -82,6 +82,7 @@ const server = http.createServer((req, res) => {
     const pr = readProgress(job.id) || {}, pd = pathOf(job);
     return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
   }
+  if (req.method === 'GET' && (p === '/launch' || p === '/how')) { p = p + '.html'; }
   if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }
   if ((p.startsWith('/api/auth/') || p.startsWith('/api/room/') || p.startsWith('/api/drop/') || p.startsWith('/api/vote/')) && community.handle(req, res, p, ctxFor()) !== false) return;
   if (p === '/api/feed' && req.method === 'GET') {

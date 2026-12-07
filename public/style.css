@@ -101,3 +101,5 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .tag{display:inline-block;font:700 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px}.tag.live{background:rgba(57,255,136,.15);color:var(--g)}.tag.soon{background:rgba(255,211,90,.12);color:var(--gold)}
 
 .wbox{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;font-size:12.5px}.wbox a{font-size:12px}.wbtn{width:100%;cursor:pointer;border:0;font-family:inherit}
+
+.stack{display:flex;flex-direction:column;gap:18px;max-width:760px}section{padding-bottom:72px}.sidefoot .btn.sm{white-space:nowrap}

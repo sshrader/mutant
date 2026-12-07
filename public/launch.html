@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch a token - Mutant</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="A launchpad where tokens evolve. Launch with a simple setup; new features unlock as the market reaches milestones, under rules locked on-chain at launch.">
+<meta name="theme-color" content="#05040b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<aside class="side"><a class="brand" href="#top"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M4,2 C4,12 22,18 22,28" fill="none" stroke="#7df0dc" stroke-width="2.6" stroke-linecap="round"/><path d="M22,2 C22,12 4,18 4,28" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/><line x1="8" y1="9" x2="18" y2="9" stroke="#ff5d8f" stroke-width="2"/><line x1="8" y1="21" x2="18" y2="21" stroke="#ffc857" stroke-width="2"/></svg>Mutant</a>
+<nav class="menu" aria-label="Sections"><a href="/" data-s="top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-2 6-4 .01L11 9z"/></svg><span>Overview</span></a><a href="/launch" data-s="launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 3 4 7 3 12h-6c-1-5 0-9 3-12zM9 15l-3 3M15 15l3 3M12 15v5"/></svg><span>Launch</span></a><a href="/#coins-sec" data-s="coins-sec"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10.5h4.5a1.5 1.5 0 010 3H9"/></svg><span>Mutants</span></a><a href="/how" data-s="how"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8 8h8M8 16h8"/></svg><span>Evolution</span></a><a href="/how#works" data-s="works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>How it works</span></a><a href="/how#rules" data-s="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Rules</span></a><a href="/how#mvp" data-s="mvp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span>Roadmap</span></a></nav>
+<div class="sidefoot"><div id="sidewallet"></div><a class="btn sm" href="/launch">Launch a token</a><span class="net">Concept build</span></div></aside>
+<div class="main" data-page="launch">
+<div class="wrap">
+<div style="height:28px"></div><section id="launch"><h2>Launch a token</h2><p class="sub">Devnet test. Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. Set your wallet to devnet and fund it with devnet SOL.</p>
+<div class="stack"><div class="box hud lbox"><h3>1. Wallet</h3><div id="w" class="lmut">Loading…</div></div>
+<div class="box hud lbox"><h3>2. Launch</h3><div class="lrow"><input id="name" value="Test Mutant" size="14" maxlength="32" aria-label="Name"><input id="symbol" value="TMUT" size="7" maxlength="10" aria-label="Symbol"></div>
+<div class="lrow"><input id="desc" placeholder="Description (optional)" size="34" maxlength="500" aria-label="Description"></div>
+<div class="lrow"><label class="lmut">Image (optional, PNG/JPG/GIF/WEBP, 3 MB max) <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label></div>
+<div class="lrow"><label class="lmut">Raise (SOL) <input id="raise" value="3" size="3"></label><label class="lmut">First buy (SOL) <input id="buy" value="0.1" size="4"></label></div>
+<div class="lrow"><label class="lmut">Evolution path <select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label></div>
+<div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div>
+<div class="lrow"><button type="button" class="btn" id="go" disabled>Launch</button></div></div></div>
+<div id="coin" class="lmut" style="margin-top:18px">Nothing launched from this browser yet.</div>
+<pre id="log" class="llog">Ready.</pre></section>
+<footer>Mutant is a working name and this site is a concept: the token and creature shown are samples. Milestone values are illustrative examples, not promises of price appreciation. Nothing here is investment advice.</footer>
+</div>
+</div>
+<script src="/launch.js"></script><script src="/wallet.js"></script><script src="/genome.js"></script><script src="/app.js"></script><script src="/launch-ui.js"></script><script src="/bg.js"></script></body></html>
