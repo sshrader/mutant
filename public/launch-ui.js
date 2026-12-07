@@ -26,6 +26,36 @@ async function drawWallet(){
 }
 function connect(){return window.MutantWallet.connect()}
 window.addEventListener('mutant-wallet',function(e){wallet=e.detail.wallet;addr=e.detail.addr;drawWallet()});
+async function makePlatform(){
+  this.disabled=true;
+  try{var id=await L.createPlatform({wallet:wallet,user:addr,web:cfg.publicUrl||location.origin,img:(cfg.publicUrl||location.origin)+'/favicon.svg'},step);platform=id;say('PLATFORM_ID='+id)}
+  catch(e){say('ERROR '+e.message)}drawWallet()}
+async function go(){
+  busy=true;$('go').disabled=true;
+  try{
+    say('Saving the coin details');
+    var image='';var f=$('img').files&&$('img').files[0];
+    if(f){if(f.size>3*1024*1024)throw new Error('Image is over 3 MB.');image=await new Promise(function(ok,no){var fr=new FileReader();fr.onload=function(){ok(fr.result)};fr.onerror=function(){no(new Error('Could not read the image'))};fr.readAsDataURL(f)})}
+    var mr=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value.trim(),symbol:$('symbol').value.trim(),description:$('desc').value.trim(),image:image})}),meta=await mr.json();
+    if(!mr.ok)throw new Error(meta.error||'Could not save the coin details');
+    var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:+$('raise').value,buySol:+$('buy').value},step);
+    say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
+    coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim(),pathId:$('pathsel').value,metaId:meta.id};ls('mutant.coin',JSON.stringify(coin));
+    var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
+    say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
+  }catch(e){say('ERROR '+(e&&e.message||e))}
+  busy=false;drawWallet()}
+async function drawCoin(){
+  var el=$('coin');if(!coin||!el)return;
+  var id=coin.mint.slice(0,12),p=null;try{var r=await fetch('/api/progress/'+id);if(r.ok)p=await r.json()}catch(e){}
+  var last=p&&p.samples&&p.samples[p.samples.length-1],st=p&&p.state?p.state.stage:0,bars='';for(var i=0;i<4;i++)bars+='<i class="'+(i<=st&&p?'on':'')+'"></i>';
+  el.innerHTML='<div class="box hud lbox"><b>'+esc(coin.name)+' ($'+esc(coin.symbol)+')</b><div class="mono2 lmut">'+esc(coin.mint)+'</div><div class="stage">'+bars+'</div>'+
+   (p&&p.state?'Stage <b>'+NAMES[st]+'</b> · cap '+(last?last.cap.toFixed(3):'?')+' SOL · liquidity '+(last?last.liquidity.toFixed(2):'?')+' SOL<br><span class="'+(p.lastError?'bad':'lmut')+'">'+esc(p.lastError||p.lastReason)+'</span>':'<span class="lmut">waiting for the first reading…</span>')+
+   '<div class="lrow"><input id="bs" value="0.5" size="4" aria-label="SOL to buy"><button type="button" id="bb">Buy SOL of it</button><select id="sp" aria-label="Share to sell"><option value="25">25%</option><option value="50">50%</option><option value="100" selected>100%</option></select><button type="button" id="sb">Sell</button><a class="lmut" href="/coin/'+esc(coin.mint)+'">coin page</a></div>'+
+   '<div class="lmut">Buy to push the market cap past 2 SOL and keep it there for the hold time (60 s fast, 5 min test) to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet). Sell returns SOL to your wallet; it only works before the coin graduates.</div></div>';
+  $('sb').onclick=async function(){if(!addr){say('Connect your wallet first');return}if(!confirm('Sell '+$('sp').value+'% of your tokens of this coin back to the curve?'))return;this.disabled=true;try{var s=await L.sellMore({wallet:wallet,user:addr,platform:plat(),mint:coin.mint,percent:+$('sp').value},step);say('sold '+s.join(' '))}catch(e){say('ERROR sell: '+(e&&e.message||e))}drawWallet();drawCoin()};
+  $('bb').onclick=async function(){if(!addr){say('Connect your wallet first');return}this.disabled=true;try{var s=await L.buyMore({wallet:wallet,user:addr,platform:plat(),mint:coin.mint,sol:+$('bs').value},step);say('bought '+s.join(' '))}catch(e){say('ERROR buy: '+(e&&e.message||e))}drawWallet();drawCoin()};
+}
 
 function loadCoins(){
   var g=$('coins');if(!g)return;
