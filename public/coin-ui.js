@@ -114,7 +114,7 @@
     var h = '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><b>Pay a drop</b>';
     var lead = vote && vote.available && vote.options && vote.options.slice().sort(function (a, b) { return b.pct - a.pct; })[0];
     if (lead && lead.pct > 0) h += '<div class="lmut" style="font-size:12.5px">Vote so far: ' + esc(lead.label) + ' (' + lead.pct + '%). The vote is advice; whoever pays decides.</div>';
-    if (!tok) h += '<div class="lmut" style="font-size:12.5px;margin-top:6px">Sign in with your wallet to pay one.</div>';
+    if (!tok) h += '<div class="lrow" style="margin-top:8px"><button type="button" class="p sibtn">Sign in with wallet</button></div><div class="lmut" style="font-size:12.5px">Signing in proves the wallet is yours. It is a free message, not a transaction.</div>';
     else h += '<div class="lrow" style="margin-top:8px"><input id="dsol" value="0.05" size="5" aria-label="SOL to share"' + (dropBusy ? ' disabled' : '') + '> <span class="lmut">SOL</span><button type="button" class="p" id="dgo"' + (dropBusy ? ' disabled' : '') + '>' + (dropBusy ? 'Working…' : 'Pay drop') + '</button></div>' +
       '<div class="lmut" style="font-size:12.5px">Paid from your wallet, split by the shares above. Wallets whose share is under 0.001 SOL are left out. Your wallet asks you to approve each batch of up to 15 payments.</div>';
     if (drop.drops && drop.drops.length) h += '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + drop.drops.map(function (d) {
@@ -155,7 +155,7 @@
     var el = document.getElementById('comm'); if (!el || !data) return;
     var st = data.progress.state.stage, p = data.path, h = '';
     var tx = document.getElementById('rmtext'); if (keepTx === undefined) keepTx = tx ? tx.value : ''; var dsOld = document.getElementById('dsol'), keepDs = dsOld ? dsOld.value : null;
-    var login = tok ? '' : '<div class="lrow"><button type="button" class="p" id="si">Sign in with wallet</button></div><div class="lmut" style="font-size:12.5px">You sign a short message. It proves you own the wallet and cannot move funds. The wallet must hold this coin.</div>';
+    var login = tok ? '' : '<div class="lrow"><button type="button" class="p sibtn">Sign in with wallet</button></div><div class="lmut" style="font-size:12.5px">You sign a short message. It proves you own the wallet and cannot move funds. The wallet must hold this coin.</div>';
     h += '<h2>Holder room and drop</h2><div class="two"><div class="box hud lbox"><h3>Holder room</h3>';
     if (st < 2) h += '<div class="lmut">Opens at Phase 2 (' + esc(p.stages[2].name) + ').</div>';
     else if (!tok) h += login;
@@ -186,7 +186,7 @@
     h += tr.map(function (f, i) { var open = i <= st; return '<div class="lrow" style="justify-content:space-between"><span>' + esc(p.stages[i].name) + '</span><span class="' + (open ? 'okc' : 'lmut') + '">' + Math.round(f * 100) + '% ' + (open ? 'unlocked' : 'locked') + '</span></div>'; }).join('');
     h += '<div class="warn" style="margin-top:10px;font-size:12.5px">Schedule only. Tokens are not held in an on-chain escrow yet, so this is not enforced.</div></div></div>';
     el.innerHTML = h; var dsNew = document.getElementById('dsol'); if (dsNew && keepDs !== null) dsNew.value = keepDs;
-    var si = document.getElementById('si'); if (si) si.onclick = signIn;
+    Array.prototype.forEach.call(el.querySelectorAll('.sibtn'), function (b) { b.onclick = signIn; });
     var dg = document.getElementById('dgo'); if (dg) dg.onclick = function () { payDrop(null); };
     Array.prototype.forEach.call(el.querySelectorAll('[data-finish]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); payDrop(a.getAttribute('data-finish')); }; });
     var nt = document.getElementById('rmtext'); if (nt) nt.value = keepTx || '';
