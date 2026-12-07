@@ -65,6 +65,8 @@ function serveMeta(p, req, res) {
   });
   return true;
 }
+const community = require('./lib/community.js');
+const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
 let lib; const chain = () => (lib = lib || import('./lib/chain.mjs'));
 const server = http.createServer((req, res) => {
   var p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
@@ -81,6 +83,7 @@ const server = http.createServer((req, res) => {
     return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
   }
   if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }
+  if ((p.startsWith('/api/auth/') || p.startsWith('/api/room/') || p.startsWith('/api/drop/') || p.startsWith('/api/vote/')) && community.handle(req, res, p, ctxFor()) !== false) return;
   if (p === '/api/feed' && req.method === 'GET') {
     const items = [];
     for (const j of Object.values(readJobs())) {

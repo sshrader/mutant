@@ -114,5 +114,38 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const coin = JSON.parse((await get('/api/coin/' + M)).b); assert.strictEqual(coin.witnesses[1].count, 3);
     server.close(); delete process.env.DATA_DIR;
   });
+  await t('rules: the drop needs both snapshots and uses the smaller balance; votes are weighted by snapshot balance', () => {
+    const R = require('../lib/rules.js'), s1 = { holders: [{ owner: 'A', amount: '100' }, { owner: 'B', amount: '50' }] }, s2 = { holders: [{ owner: 'A', amount: '40' }, { owner: 'C', amount: '999' }, { owner: 'B', amount: '60' }] };
+    assert.strictEqual(R.dropLedger(s1, null).ready, false); const led = R.dropLedger(s1, s2);
+    assert.strictEqual(led.eligible, 2); assert.strictEqual(led.totalWeight, '90'); assert.strictEqual(led.entries[0].owner, 'B'); assert.strictEqual(led.entries[0].weight, '50'); assert(!led.entries.some((e) => e.owner === 'C'), 'a buyer after Phase 1 earns nothing');
+    const o = [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], tl = R.tally(o, { A: { option: 'x' }, B: { option: 'y' }, Z: { option: 'x' }, A2: { option: 'nope' } }, s1);
+    assert.strictEqual(tl.options[0].weight, '100'); assert.strictEqual(tl.options[1].weight, '50'); assert.strictEqual(tl.totalWeight, '150'); assert.strictEqual(tl.options[0].count, 1);
+  });
+  await t('wallet sign-in, holder room, drop ledger and vote work end to end', async () => {
+    const A = require('../lib/auth.js'), c = require('crypto'), M = 'ENU69GjmdEQRCNZQxh3HaTgMfeGBGgtuUyWoCbQztYWt', id = M.slice(0, 12), now = Math.floor(Date.now() / 1000);
+    const mk = () => { const k = c.generateKeyPairSync('ed25519'); return { k, owner: A.b58encode(k.publicKey.export({ format: 'der', type: 'spki' }).subarray(12)) }; };
+    const me = mk(), other = mk(), broke = mk();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.DATA_DIR = dir; for (const d of ['progress', 'witness']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'jobs.json'), JSON.stringify({ [id]: { id, mint: M, pool: 'P'.repeat(44), name: 'T', symbol: 'TT', pathId: 'devnet-fast', createdAt: 1 } }));
+    fs.writeFileSync(path.join(dir, 'progress', id + '.json'), JSON.stringify({ id, state: { stage: 3, expressedAt: [0, 1, 2, 3] }, samples: [], events: [{ t: now - 30, stage: 3, name: 'Mutation III', cap: 11 }] }));
+    const snap = (a) => ({ holders: a }); fs.writeFileSync(path.join(dir, 'witness', id + '.json'), JSON.stringify({ 1: snap([{ owner: me.owner, amount: '100' }]), 2: snap([{ owner: me.owner, amount: '80' }, { owner: other.owner, amount: '5' }]), 3: snap([{ owner: me.owner, amount: '70' }]) }));
+    const server = require('../server.js'); server.holdingFn = async (m, o) => (o === broke.owner ? '0' : '100'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const call = (m, u, b, tok) => new Promise((r) => { const q = http.request({ port, path: u, method: m, headers: tok ? { authorization: 'Bearer ' + tok } : {} }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r({ s: res.statusCode, b: x ? JSON.parse(x) : null })); }); q.end(b ? JSON.stringify(b) : undefined); });
+    const login = async (w, tamper) => { const ch = (await call('POST', '/api/auth/challenge', { mint: M, owner: w.owner })).b, sig = c.sign(null, Buffer.from(tamper ? ch.message + 'x' : ch.message), w.k.privateKey).toString('base64'); return call('POST', '/api/auth/login', { mint: M, owner: w.owner, nonce: ch.nonce, signature: sig }); };
+    assert.strictEqual((await login(me, true)).s, 401); assert.strictEqual((await login(broke)).s, 403);
+    const ok = await login(me); assert.strictEqual(ok.s, 200); const tok = ok.b.token, tok2 = (await login(other)).b.token;
+    const replay = await call('POST', '/api/auth/login', { mint: M, owner: me.owner, nonce: 'abc', signature: 'AAAA' }); assert.strictEqual(replay.s, 400);
+    assert.strictEqual((await call('GET', '/api/room/' + M)).s, 401); assert.strictEqual((await call('GET', '/api/room/' + M, null, tok.slice(0, -2) + 'zz')).s, 401);
+    assert.strictEqual((await call('POST', '/api/room/' + M, { text: 'hello holders' }, tok)).s, 200); assert.strictEqual((await call('POST', '/api/room/' + M, { text: 'again' }, tok)).s, 429);
+    const room = await call('GET', '/api/room/' + M, null, tok); assert.strictEqual(room.b.messages[0].text, 'hello holders'); assert(!room.b.messages[0].from.includes(me.owner));
+    const drop = await call('GET', '/api/drop/' + M, null, tok); assert.strictEqual(drop.b.ready, true); assert.strictEqual(drop.b.eligible, 1); assert.strictEqual(drop.b.you.share, 100); assert.strictEqual(drop.b.pool.funded, false);
+    const v0 = await call('GET', '/api/vote/' + M); assert.strictEqual(v0.b.open, true); assert.strictEqual(v0.b.options.length, 3);
+    assert.strictEqual((await call('POST', '/api/vote/' + M, { option: 'burn' })).s, 401); assert.strictEqual((await call('POST', '/api/vote/' + M, { option: 'burn' }, tok2)).s, 403, 'not in the Phase 3 snapshot');
+    assert.strictEqual((await call('POST', '/api/vote/' + M, { option: 'nope' }, tok)).s, 400); assert.strictEqual((await call('POST', '/api/vote/' + M, { option: 'burn' }, tok)).s, 200);
+    const v1 = await call('GET', '/api/vote/' + M, null, tok); assert.strictEqual(v1.b.yours, 'burn'); assert.strictEqual(v1.b.options[0].weight, '70'); assert.strictEqual(v1.b.options[0].pct, 100);
+    fs.writeFileSync(path.join(dir, 'progress', id + '.json'), JSON.stringify({ id, state: { stage: 3, expressedAt: [0, 1, 2, 3] }, samples: [], events: [{ t: now - 100000, stage: 3, name: 'Mutation III', cap: 11 }] }));
+    assert.strictEqual((await call('POST', '/api/vote/' + M, { option: 'holders' }, tok)).s, 403, 'closed after the window');
+    server.close(); delete process.env.DATA_DIR; delete server.holdingFn;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

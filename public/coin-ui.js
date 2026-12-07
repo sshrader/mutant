@@ -26,18 +26,19 @@
       '<div class="box hud lbox"><h3>Trade</h3><div id="cw" class="lmut"></div></div></div></section>';
     h += '<section><h2>Mutations</h2><p class="sub">Each form unlocks when its market cap threshold holds. A stage reached stays, even if the price falls.</p><div class="stagegrid">' +
       p.stages.map(function (s, i) {
-        var done = i <= st, w = data.witnesses && data.witnesses[i], ships = s.unlock.ships !== false;
+        var done = i <= st, w = data.witnesses && data.witnesses[i], ships = s.unlock.ships;
         return '<div class="stagecard hud' + (done ? '' : ' dormant') + '"><div style="height:120px">' + G.creatureSvg(gn, forms(i)) + '</div><b>' + esc(s.name) + '</b><div class="lmut">' + (i ? s.threshold + ' SOL cap' : 'At launch') + '</div>' +
           '<div style="margin-top:6px;font-weight:600">' + esc(s.unlock.title) + '</div><div class="lmut" style="font-size:12.5px;margin-top:2px">' + esc(s.unlock.desc) + '</div>' +
-          '<div style="margin-top:6px"><span class="tag ' + (ships ? 'live' : 'soon') + '">' + (ships ? 'Live' : 'Planned') + '</span></div>' +
+          '<div style="margin-top:6px"><span class="tag ' + (ships === true ? 'live' : 'soon') + '">' + (ships === true ? 'Live' : ships === 'partial' ? 'Partly live' : 'Planned') + '</span></div>' +
           '<div class="' + (done ? 'okc' : 'lmut') + '" style="margin-top:6px;font-size:12.5px">' + (done ? (i ? 'Mutated ' + ago(ev[i] * 1000) : 'Born ' + ago(data.job.createdAt)) : 'Dormant') + '</div>' +
           (w ? '<div class="okc" style="font-size:12.5px;margin-top:2px">' + w.count + ' witness' + (w.count === 1 ? '' : 'es') + '</div>' : '') +
           (done && i ? '<div class="lrow" style="justify-content:center;margin:8px 0 0"><a class="cardlink" target="_blank" rel="noopener" href="/card/' + esc(mint) + '/' + i + '.svg">Card</a><a class="cardlink" href="#" data-png="' + i + '">PNG</a></div>' : '') + '</div>';
       }).join('') + '</div></section>';
+    h += '<section id="comm"></section>';
     h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + '?cluster=devnet">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + '?cluster=devnet">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a><br>' +
       'What the coin image does: the metadata the wallet reads is hosted by this site, so the picture can follow the coin\'s form. That is our word, not something the chain enforces.</div><pre id="clog" class="llog">Ready.</pre></section>';
     var keep = document.getElementById('clog') ? document.getElementById('clog').textContent : null;
-    root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; drawTrade();
+    var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; drawTrade(); drawComm(keepTx);
   }
 
   // Turns the card into a PNG in the browser (no server image tools needed) so it can be posted anywhere.
@@ -79,8 +80,84 @@
   }
   function load() {
     fetch('/api/coin/' + mint).then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? 'This server is not watching that coin.' : 'Could not load the coin.'); return r.json(); })
-      .then(function (d) { data = d; draw(); }).catch(function (e) { if (!data) root.innerHTML = '<p class="bad" style="padding:40px 0">' + esc(e.message) + ' <a href="/">Back</a></p>'; });
+      .then(function (d) { data = d; draw(); refreshComm(false); }).catch(function (e) { if (!data) root.innerHTML = '<p class="bad" style="padding:40px 0">' + esc(e.message) + ' <a href="/">Back</a></p>'; });
   }
   var p0 = provider(); if (p0 && p0.connect && L) p0.connect({ onlyIfTrusted: true }).then(function (r) { wallet = p0; addr = r.publicKey.toString(); drawTrade(); }, function () {});
+
+  // ---- holder room, drop ledger, vote, vesting schedule (Phases 2 and 3) ----
+  var tok = null, room = null, drop = null, vote = null, commErr = '', lastComm = 0;
+  try { tok = sessionStorage.getItem('mt-' + mint); } catch (e) {}
+  function api(method, url, body) {
+    var h = { 'content-type': 'application/json' }; if (tok) h.authorization = 'Bearer ' + tok;
+    return fetch(url, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var er = new Error(j.error || 'Request failed'); er.status = r.status; throw er; } return j; }); });
+  }
+  function b64(u8) { var t = ''; for (var i = 0; i < u8.length; i++) t += String.fromCharCode(u8[i]); return btoa(t); }
+  async function signIn() {
+    commErr = '';
+    try {
+      if (!wallet || !addr) await connect(); if (!wallet || !addr) throw new Error('Connect your wallet first.');
+      if (!wallet.signMessage) throw new Error('This wallet cannot sign messages.');
+      var ch = await api('POST', '/api/auth/challenge', { mint: mint, owner: addr });
+      var out = await wallet.signMessage(new TextEncoder().encode(ch.message), 'utf8'), sig = out.signature || out;
+      var r = await api('POST', '/api/auth/login', { mint: mint, owner: addr, nonce: ch.nonce, signature: b64(sig) });
+      tok = r.token; try { sessionStorage.setItem('mt-' + mint, tok); } catch (e) {}
+    } catch (e) { commErr = e.message || 'Sign-in failed'; }
+    refreshComm(true);
+  }
+  function refreshComm(force) {
+    if (!data) return; if (!force && Date.now() - lastComm < 9000) return; lastComm = Date.now();
+    var st = data.progress.state.stage, jobs = [];
+    if (st >= 2) jobs.push(api('GET', '/api/drop/' + mint).then(function (d) { drop = d; }).catch(function () {}));
+    if (st >= 3) jobs.push(api('GET', '/api/vote/' + mint).then(function (d) { vote = d; }).catch(function () {}));
+    if (st >= 2 && tok) jobs.push(api('GET', '/api/room/' + mint).then(function (d) { room = d; }).catch(function (e) { if (e.status === 401) { tok = null; try { sessionStorage.removeItem('mt-' + mint); } catch (x) {} } room = null; }));
+    Promise.all(jobs).then(function () { drawComm(); });
+  }
+  function drawComm(keepTx) {
+    var el = document.getElementById('comm'); if (!el || !data) return;
+    var st = data.progress.state.stage, p = data.path, h = '';
+    var tx = document.getElementById('rmtext'); if (keepTx === undefined) keepTx = tx ? tx.value : '';
+    var login = tok ? '' : '<div class="lrow"><button type="button" class="p" id="si">Sign in with wallet</button></div><div class="lmut" style="font-size:12.5px">You sign a short message. It proves you own the wallet and cannot move funds. The wallet must hold this coin.</div>';
+    h += '<h2>Holder room and drop</h2><div class="two"><div class="box hud lbox"><h3>Holder room</h3>';
+    if (st < 2) h += '<div class="lmut">Opens at Phase 2 (' + esc(p.stages[2].name) + ').</div>';
+    else if (!tok) h += login;
+    else if (!room) h += '<div class="lmut">Loading…</div>';
+    else h += '<div style="max-height:220px;overflow:auto;font-size:13.5px;line-height:1.6">' + (room.messages.length ? room.messages.map(function (m) { return '<div><span class="mono2 lmut">' + esc(m.from) + '</span> ' + esc(m.text) + '</div>'; }).join('') : '<span class="lmut">No messages yet.</span>') + '</div>' +
+      '<div class="lrow" style="margin-top:10px"><input id="rmtext" maxlength="280" placeholder="Say something to the other holders" style="flex:1;min-width:0"><button type="button" class="p" id="rmsend">Send</button></div>';
+    if (commErr) h += '<div class="bad" style="margin-top:8px;font-size:13px">' + esc(commErr) + '</div>';
+    h += '</div><div class="box hud lbox"><h3>Drop ledger</h3>';
+    if (st < 2) h += '<div class="lmut">Opens at Phase 2.</div>';
+    else if (!drop || !drop.ready) h += '<div class="lmut">Waiting for the Phase 1 and Phase 2 witness lists.</div>';
+    else h += '<div class="lmut">' + drop.eligible + ' wallet' + (drop.eligible === 1 ? '' : 's') + ' held through Phase 1 and Phase 2. Share = the smaller of the two balances.</div>' +
+      (drop.you ? '<div style="margin:8px 0;font-weight:600">Your share: ' + drop.you.share + '%</div>' : '') +
+      '<div style="font-size:13px;line-height:1.7;max-height:150px;overflow:auto">' + drop.entries.map(function (e) { return '<div><span class="mono2">' + esc(e.owner) + '</span> ' + e.share + '%</div>'; }).join('') + '</div>' +
+      '<div class="warn" style="margin-top:8px;font-size:12.5px">' + esc(drop.pool.note) + '</div>';
+    h += '</div></div>';
+    h += '<h2 style="margin-top:28px">The vote and the vesting schedule</h2><div class="two"><div class="box hud lbox"><h3>Holder vote</h3>';
+    if (st < 3) h += '<div class="lmut">Opens at Phase 3 (' + esc(p.stages[3].name) + '). Only wallets holding the coin then can vote, weighted by balance.</div>';
+    else if (!vote || !vote.available) h += '<div class="lmut">Loading…</div>';
+    else {
+      h += '<div class="lmut">' + (vote.open ? 'Open until ' + new Date(vote.closesAt * 1000).toLocaleString() : 'Closed') + ' · ' + vote.voters + ' voter' + (vote.voters === 1 ? '' : 's') + '</div>';
+      h += vote.options.map(function (o) { return '<div style="margin-top:10px"><div class="lrow" style="justify-content:space-between"><b>' + esc(o.label) + (vote.yours === o.id ? ' <span class="okc">(your vote)</span>' : '') + '</b><span>' + o.pct + '%</span></div><div class="bar" style="margin:4px 0"><i style="width:' + o.pct + '%"></i></div>' + (vote.open ? '<a class="cardlink" href="#" data-vote="' + esc(o.id) + '">Vote</a>' : '') + '</div>'; }).join('');
+      if (vote.open && !tok) h += '<div style="margin-top:12px">' + login + '</div>';
+      h += '<div class="warn" style="margin-top:10px;font-size:12.5px">The vote is recorded and counted. Nothing acts on the result yet, because no reward pool exists.</div>';
+    }
+    h += '</div><div class="box hud lbox"><h3>Creator vesting schedule</h3>';
+    var tr = p.creatorTranches || [];
+    h += tr.map(function (f, i) { var open = i <= st; return '<div class="lrow" style="justify-content:space-between"><span>' + esc(p.stages[i].name) + '</span><span class="' + (open ? 'okc' : 'lmut') + '">' + Math.round(f * 100) + '% ' + (open ? 'unlocked' : 'locked') + '</span></div>'; }).join('');
+    h += '<div class="warn" style="margin-top:10px;font-size:12.5px">Schedule only. Tokens are not held in an on-chain escrow yet, so this is not enforced.</div></div></div>';
+    el.innerHTML = h;
+    var si = document.getElementById('si'); if (si) si.onclick = signIn;
+    var nt = document.getElementById('rmtext'); if (nt) nt.value = keepTx || '';
+    var sb = document.getElementById('rmsend'); if (sb) sb.onclick = function () {
+      var t = nt.value; if (!t.trim()) return; commErr = '';
+      api('POST', '/api/room/' + mint, { text: t }).then(function () { nt.value = ''; refreshComm(true); }).catch(function (e) { commErr = e.message; drawComm(t); });
+    };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-vote]'), function (a) { a.onclick = function (ev) {
+      ev.preventDefault(); commErr = '';
+      if (!tok) { signIn().then(function () { if (tok) a.click(); }); return; }
+      api('POST', '/api/vote/' + mint, { option: a.getAttribute('data-vote') }).then(function () { refreshComm(true); }).catch(function (e) { commErr = e.message; alert(e.message); });
+    }; });
+  }
+  setInterval(function () { refreshComm(false); }, 10000);
   load(); setInterval(load, 10000);
 })();

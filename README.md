@@ -36,3 +36,7 @@ The crank cannot read a graduated pool yet, so keep buys under the raise target 
 ## Genome, coin page, evolving image
 
 Every coin has a genome computed from its mint address (`public/genome.js`: one of five microbe species, Crown virus, Phage, Bacillus, Spirillum or Amoeba, plus color, core count, surface pattern and strain code). It is stable and anyone can recompute it. The organism develops through five **forms** as the coin mutates: more spikes, legs, flagella, coils or reach, then a glowing aura and a golden orbit at the last form. `/coin/<mint>` shows the creature, genome, progress and mutation history, with buy and sell. `/creature/<mint>.svg` draws the current form. A coin launched without its own image gets a metadata file whose image follows that SVG, so wallets and explorers can show the evolution. That file is hosted by this site: it is our word, not enforced on chain, and wallets may cache it or not render SVG.
+
+## Holder room, drop and vote
+
+Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote and a vesting schedule. Holders sign in by signing a message in their wallet (no transaction). Optional env `ROOM_SECRET` sets the token secret (otherwise generated in `DATA_DIR`). The drop and vesting parts are ledgers only: no reward pool or escrow exists yet. See DESIGN.md.

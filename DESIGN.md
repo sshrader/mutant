@@ -117,3 +117,15 @@ How the live parts work:
 - `/api/feed` merges births and mutations across coins. `/card/<mint>/<stage>.svg` draws the card. The coin page shows witness counts, a Card link and a PNG button (the PNG is rendered in the browser, no server image tools).
 
 What is not solved: a holder snapshot is one moment and can be gamed by buying right before a mutation, so the badge is a record and the drop (Phase 2) must require a minimum holding time. Creator vesting by phase needs an escrow program (LaunchLab's own vesting is a fixed schedule); the creator-fee routing idea is unverified.
+
+## Phase 2 and 3 status (built)
+
+| Unlock | State | Notes |
+|---|---|---|
+| Wallet sign-in | Live | Wallet signs a message (no transaction). Server verifies ed25519, checks the wallet holds the coin, issues a 2 h token. `ROOM_SECRET` env sets the signing secret; otherwise one is created in `DATA_DIR/secret.txt`. |
+| Holder room (Phase 2) | Live | Needs sign-in and a balance above zero. 280 chars, one post per 5 s, last 200 kept in `DATA_DIR/rooms`. Not end-to-end private: the server can read it. |
+| Drop ledger (Phase 2) | Ledger only | Eligible = in both the Phase 1 and Phase 2 witness lists; weight = the smaller balance. Closes the buy-just-before-a-snapshot trick. No reward pool is funded, so nothing is paid. |
+| Vote (Phase 3) | Live, no effect | Weighted by Phase 3 snapshot balance, one vote per wallet (changeable), window = `voteSeconds` from the Phase 3 event. Nothing acts on the result. |
+| Creator vesting | Schedule only | Shown from `creatorTranches`. Needs an on-chain escrow program to enforce; not built and cannot be tested here. |
+
+Limits: witness lists keep the top 1000 holders. Rooms and votes are stored on the server volume. Funded drops and escrow are the next real build.

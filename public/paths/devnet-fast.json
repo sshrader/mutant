@@ -44,9 +44,9 @@
       "tagline": "Evolution accelerates.",
       "unlock": {
         "type": "holders",
-        "title": "Holder room and drop",
-        "desc": "Holders get a private room and a share of the mutation reward pool.",
-        "ships": false
+        "title": "Holder room and drop ledger",
+        "desc": "A private room opens for holders. A drop ledger shows who would share a reward pool: only wallets that held through Phase 1 and Phase 2. No pool is funded yet, so there is no payout.",
+        "ships": "partial"
       }
     },
     {
@@ -55,10 +55,25 @@
       "tagline": "The final form.",
       "unlock": {
         "type": "governance",
-        "title": "The vote and the final vesting tranche",
-        "desc": "Holders vote on where the pool goes, and the creator's last vesting tranche unlocks.",
-        "ships": false
+        "title": "The vote and the vesting schedule",
+        "desc": "Holders at Phase 3 vote on where the pool goes. The creator's vesting tranches are shown as a schedule; custody is not enforced on chain yet.",
+        "ships": "partial",
+        "options": [
+          {
+            "id": "burn",
+            "label": "Buy back and burn"
+          },
+          {
+            "id": "holders",
+            "label": "Share with holders"
+          },
+          {
+            "id": "creator",
+            "label": "Grant to the creator"
+          }
+        ]
       }
     }
-  ]
+  ],
+  "voteSeconds": 600
 }
