@@ -10,6 +10,8 @@ const json = (res, code, obj) => { res.writeHead(code, Object.assign({ 'Content-
 const DATA = () => process.env.DATA_DIR || path.join(__dirname, 'data');
 const readJobs = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA(), 'jobs.json'), 'utf8')); } catch (e) { return {}; } };
 const readProgress = (id) => { try { return JSON.parse(fs.readFileSync(path.join(DATA(), 'progress', id + '.json'), 'utf8')); } catch (e) { return null; } };
+const readWitness = (id) => { try { return JSON.parse(fs.readFileSync(path.join(DATA(), 'witness', id + '.json'), 'utf8')); } catch (e) { return {}; } };
+const escx = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const jobByMint = (mint) => Object.values(readJobs()).find((j) => j.mint === mint) || null;
 const pathOf = (job) => { try { const all = E.loadPaths(); return all.find((p) => p.id === (job && job.pathId)) || all.find((p) => p.id === 'devnet-fast'); } catch (e) { return null; } };
@@ -76,9 +78,36 @@ const server = http.createServer((req, res) => {
   if (mm) {
     const job = jobByMint(mm[1]); if (!job) return json(res, 404, { error: 'This server is not watching that coin.' });
     const pr = readProgress(job.id) || {}, pd = pathOf(job);
-    return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
+    return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
   }
   if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }
+  if (p === '/api/feed' && req.method === 'GET') {
+    const items = [];
+    for (const j of Object.values(readJobs())) {
+      const pr = readProgress(j.id), pd = pathOf(j);
+      items.push({ t: Math.floor(j.createdAt / 1000), kind: 'born', mint: j.mint, name: j.name, symbol: j.symbol, stage: 0, stageName: pd ? pd.stages[0].name : 'Base' });
+      for (const e of (pr && pr.events) || []) items.push({ t: e.t, kind: 'mutated', mint: j.mint, name: j.name, symbol: j.symbol, stage: e.stage, stageName: e.name, cap: e.cap });
+    }
+    items.sort((a, b) => b.t - a.t); return json(res, 200, { items: items.slice(0, 30) });
+  }
+  mm = (req.method === 'GET') && p.match(/^\/card\/([1-9A-HJ-NP-Za-km-z]{32,44})\/(\d)\.svg$/);
+  if (mm) {
+    const job = jobByMint(mm[1]), st = +mm[2], pd = pathOf(job); if (!job || !pd || st >= pd.stages.length) { res.writeHead(404, HEAD); return res.end('Not found'); }
+    const pr = readProgress(job.id) || {}, reached = pr.state && pr.state.stage >= st, ev = (pr.events || []).find((e) => e.stage === st), wit = readWitness(job.id)[st], stg = pd.stages[st];
+    const creature = G.creatureSvg(G.genomeFromMint(job.mint), G.formFor(st, pd.stages.length)).replace('<svg ', '<svg x="50" y="70" width="500" height="490" ');
+    const line = (y, size, fill, txt, extra) => '<text x="620" y="' + y + '" font-family="Helvetica, Arial, sans-serif" font-size="' + size + '" fill="' + fill + '" ' + (extra || '') + '>' + escx(txt) + '</text>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07050f"/><stop offset="1" stop-color="#140a2e"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39ff88"/><stop offset="1" stop-color="#9d5cff"/></linearGradient></defs>' +
+      '<rect width="1200" height="630" fill="url(#bg)"/><rect x="20" y="20" width="1160" height="590" rx="22" fill="none" stroke="#2a1f4d" stroke-width="2"/>' + creature +
+      line(150, 26, '#39ff88', (reached ? 'MUTATED' : 'NEXT MUTATION'), 'letter-spacing="6" font-weight="700"') +
+      line(250, 92, '#ffffff', '$' + job.symbol.toUpperCase(), 'font-weight="700"') +
+      '<rect x="620" y="285" width="420" height="8" rx="4" fill="url(#gv)"/>' +
+      line(360, 50, '#d9ccff', stg.name, 'font-weight="700"') +
+      line(412, 30, '#9aa0c8', (st ? 'Reached at ' + stg.threshold + ' SOL market cap' : 'Launched'), '') +
+      line(462, 26, '#7a7fa8', stg.unlock.title, '') +
+      (wit ? line(512, 26, '#39ff88', wit.count + ' witness' + (wit.count === 1 ? '' : 'es') + ' holding at the moment', '') : '') +
+      line(584, 24, '#9d5cff', 'MUTANT  ·  tokens that evolve  ·  devnet', 'letter-spacing="3" font-weight="700"') + '</svg>';
+    res.writeHead(200, Object.assign({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' }, HEAD)); return res.end(svg);
+  }
   if (p === '/api/coins' && req.method === 'GET') {
     const dir = process.env.DATA_DIR || path.join(__dirname, 'data'); let jobs = {};
     try { jobs = JSON.parse(fs.readFileSync(path.join(dir, 'jobs.json'), 'utf8')); } catch (e) {}

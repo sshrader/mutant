@@ -69,10 +69,20 @@ function loadCoins(){
       return '<a class="coin hud" href="/coin/'+esc(c.mint)+'">'+th+'<b>'+esc(c.name)+'</b> <span class="lmut">$'+esc(c.symbol)+'</span><div class="stage">'+bars+'</div><div class="lmut">'+esc(NAMES[c.stage]||c.stage)+(c.cap!=null?' · cap '+Number(c.cap).toFixed(2)+' SOL':'')+'</div>'+(c.error?'<div class="bad" style="font-size:12px;margin-top:6px">'+esc(c.error)+'</div>':'')+'</a>'}).join('');
   }).catch(function(){g.innerHTML='<div class="lmut">Could not load coins.</div>'});
 }
+function ago(t){var s=Math.max(0,Math.round(Date.now()/1000-t));return s<90?s+' s ago':s<5400?Math.round(s/60)+' min ago':s<172800?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'}
+function loadFeed(){
+  var f=$('feed');if(!f)return;
+  fetch('/api/feed').then(function(r){return r.json()}).then(function(j){
+    if(!j.items.length){f.innerHTML='<div class="lmut">Nothing yet.</div>';return}
+    f.innerHTML=j.items.map(function(i){var m=i.kind==='mutated';
+      return '<a class="fitem" href="/coin/'+esc(i.mint)+'"><span class="fdot'+(m?' m':'')+'"></span><span><b>'+esc(i.name)+'</b> <span class="lmut">$'+esc(i.symbol)+'</span> '+(m?'mutated to <b>'+esc(i.stageName)+'</b>'+(i.cap!=null?' at '+Number(i.cap).toFixed(2)+' SOL':''):'was born')+'</span><span class="lmut fago">'+ago(i.t)+'</span>'+(m?'<span class="fcard" data-card="/card/'+esc(i.mint)+'/'+i.stage+'.svg">card</span>':'')+'</a>'}).join('');
+  }).catch(function(){f.innerHTML='<div class="lmut">Could not load activity.</div>'});
+}
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.fcard');if(c){e.preventDefault();e.stopPropagation();window.open(c.getAttribute('data-card'),'_blank','noopener')}});
 $('go').onclick=go;
 fetch('/api/config').then(function(r){return r.json()}).then(function(c){cfg=c;if(c.rpc)window.MUTANT_RPC=c.rpc}).catch(function(){}).then(function(){
   var saved=ls('mutant.coin');if(saved){try{coin=JSON.parse(saved);drawCoin()}catch(e){}}
   var p=provider();if(p&&p.connect&&L){p.connect({onlyIfTrusted:true}).then(function(r){wallet=p;addr=r.publicKey.toString();drawWallet()},function(){drawWallet()})}else drawWallet();
 });
-loadCoins();setInterval(loadCoins,15000);setInterval(function(){if(coin)drawCoin()},10000);
+loadCoins();loadFeed();setInterval(loadCoins,15000);setInterval(loadFeed,15000);setInterval(function(){if(coin)drawCoin()},10000);
 })();

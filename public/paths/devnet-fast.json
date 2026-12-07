@@ -23,7 +23,8 @@
       "unlock": {
         "type": "launch",
         "title": "Core token launched",
-        "desc": "Launches with the roadmap committed on-chain."
+        "desc": "Launches with the roadmap committed on-chain.",
+        "ships": true
       }
     },
     {
@@ -32,8 +33,9 @@
       "tagline": "DNA unlocked. New powers emerge.",
       "unlock": {
         "type": "event",
-        "title": "First community event",
-        "desc": "Event marker opens. Reached at 2 SOL market cap."
+        "title": "First event and Witness badge",
+        "desc": "The mutation is announced on the live feed with a shareable card, and every wallet holding the coin at that moment is recorded as a Witness.",
+        "ships": true
       }
     },
     {
@@ -41,9 +43,10 @@
       "threshold": 5,
       "tagline": "Evolution accelerates.",
       "unlock": {
-        "type": "identity",
-        "title": "New visual identity",
-        "desc": "Image and name card switch. Reached at 5 SOL."
+        "type": "holders",
+        "title": "Holder room and drop",
+        "desc": "Holders get a private room and a share of the mutation reward pool.",
+        "ships": false
       }
     },
     {
@@ -51,9 +54,10 @@
       "threshold": 10,
       "tagline": "The final form.",
       "unlock": {
-        "type": "identity",
-        "title": "Final form revealed",
-        "desc": "Last art reveal. Reached at 10 SOL."
+        "type": "governance",
+        "title": "The vote and the final vesting tranche",
+        "desc": "Holders vote on where the pool goes, and the creator's last vesting tranche unlocks.",
+        "ships": false
       }
     }
   ]

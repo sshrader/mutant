@@ -100,3 +100,20 @@ Separate product with its own brand. The QPAD verifier (security grades from cha
 
 Live reading (`crank/chain-source.mjs`, **not run**): before graduation, price comes from the LaunchLab curve account, using the decode and formula already working in AnonPay (`launchlabCurve`): `(virtualB + realB) / (virtualA - realA)`, market cap = price × supply, liquidity = SOL raised into the curve. This answers the earlier open question about stages reached before graduation: read the curve account directly and keep our own samples.
 **Still open:** after graduation the curve is frozen, so the source refuses and the CPMM pool must be read. And the curve numbers for a devnet test must put the starting market cap below the first threshold (2 SOL), which a pump.fun-style 85 SOL raise will not (check the start cap the SDK produces before launching).
+
+## What a mutation does (phase plan)
+
+Each phase has a distinct feel, and an unlock people can name. "Live" means built and running; "Planned" means designed but not built, and the site labels it that way.
+
+| Phase | Unlock | Status |
+|---|---|---|
+| Base | Core token launched | Live |
+| Phase 1 (Mutation I) | **First event and Witness badge.** The mutation is announced on the activity feed with a shareable card (SVG, or PNG made in the browser). Every wallet holding the coin at that moment is recorded as a Witness. | Live |
+| Phase 2 (Mutation II) | **Holder room and drop.** A private holders-only room (gated by token balance) and a share of a mutation reward pool. | Planned |
+| Phase 3 (Mutation III) | **The vote and the final vesting tranche.** Holders vote where the pool goes; the creator's last vesting tranche unlocks. | Planned |
+
+How the live parts work:
+- The crank calls an `onEvolve` hook when a mutation is expressed. `lib/chain.mjs` takes a holder snapshot: every token account of the mint, program-owned accounts skipped (the pool vault), balances summed per wallet, top 100 kept. Stored in `DATA_DIR/witness/<id>.json`.
+- `/api/feed` merges births and mutations across coins. `/card/<mint>/<stage>.svg` draws the card. The coin page shows witness counts, a Card link and a PNG button (the PNG is rendered in the browser, no server image tools).
+
+What is not solved: a holder snapshot is one moment and can be gamed by buying right before a mutation, so the badge is a record and the drop (Phase 2) must require a minimum holding time. Creator vesting by phase needs an escrow program (LaunchLab's own vesting is a fixed schedule); the creator-fee routing idea is unverified.

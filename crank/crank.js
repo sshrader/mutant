@@ -19,7 +19,7 @@ function fileStore(dir) {
 function memoryStore() { const m = {}; return { load: (id) => (m[id] ? JSON.parse(JSON.stringify(m[id])) : null), save: (id, d) => { m[id] = JSON.parse(JSON.stringify(d)); } }; }
 
 // pathDef: a path file (public/paths/*.json). id: what the progress file is called (the mint, or any label while testing).
-function createCrank({ id, pathDef, source, store }) {
+function createCrank({ id, pathDef, source, store, onEvolve }) {
   safeId(id);
   const genome = E.genomeFromPath(pathDef);
   let data = store.load(id) || { id, pathId: pathDef.id, state: E.newState(), samples: [], events: [], lastReason: 'waiting for the first stage window to fill' };
@@ -43,6 +43,8 @@ function createCrank({ id, pathDef, source, store }) {
       const stage = genome.stages[r.state.stage];
       data.events.push({ t: now, stage: r.state.stage, name: stage.name, cap: data.samples[data.samples.length - 1].cap });
       data.lastReason = 'evolved to ' + stage.name;
+      // Something else may react to a mutation (take a snapshot of who holds the coin). A slow or failing hook never stops the crank.
+      if (onEvolve) { try { Promise.resolve(onEvolve(data.events[data.events.length - 1])).catch((e) => console.error('onEvolve', id, e && e.message)); } catch (e) { console.error('onEvolve', id, e && e.message); } }
     } else data.lastReason = r.reason;
     store.save(id, data);
     return progress();

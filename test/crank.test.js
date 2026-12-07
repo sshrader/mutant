@@ -94,5 +94,25 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const list = JSON.parse((await get('/api/coins')).b); assert.strictEqual(list.coins[0].form, 3);
     server.close(); delete process.env.DATA_DIR;
   });
+  await t('mutation hook fires once per mutation and a failing hook does not stop the crank', async () => {
+    const seen = [], pd = E.loadPaths().find((p) => p.id === 'devnet-fast');
+    const c = createCrank({ id: 'h', pathDef: pd, source: mockSource('honest'), store: memoryStore(), onEvolve: (ev) => { seen.push(ev.stage); throw new Error('hook broke'); } });
+    for (let s = 0; s <= 3000; s += 15) c.tick(s);
+    assert.deepStrictEqual(seen, [1, 2, 3]); assert.strictEqual(c.progress().stage, 3);
+  });
+  await t('feed, card and witnesses are served from what the crank saved', async () => {
+    const G = require('../public/genome.js'), M = 'ENU69GjmdEQRCNZQxh3HaTgMfeGBGgtuUyWoCbQztYWt', id = M.slice(0, 12);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.DATA_DIR = dir; for (const d of ['progress', 'witness']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'jobs.json'), JSON.stringify({ [id]: { id, mint: M, pool: 'P'.repeat(44), name: 'Test <b>', symbol: 'TMUT', pathId: 'devnet-fast', createdAt: 5000 } }));
+    fs.writeFileSync(path.join(dir, 'progress', id + '.json'), JSON.stringify({ id, state: { stage: 2, expressedAt: [0, 7, 9] }, samples: [{ t: 9, cap: 6, liquidity: 1 }], events: [{ t: 7, stage: 1, name: 'Mutation I', cap: 2.4 }, { t: 9, stage: 2, name: 'Mutation II', cap: 5.7 }] }));
+    fs.writeFileSync(path.join(dir, 'witness', id + '.json'), JSON.stringify({ 1: { stage: 1, name: 'Mutation I', t: 7, count: 3, holders: [{ owner: 'W1', amount: '5' }] } }));
+    const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const get = (u) => new Promise((r) => http.get({ port, path: u }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ s: res.statusCode, b })); }));
+    const feed = JSON.parse((await get('/api/feed')).b).items; assert.strictEqual(feed.length, 3); assert.strictEqual(feed[0].stageName, 'Mutation II'); assert.strictEqual(feed[2].kind, 'born');
+    const card = await get('/card/' + M + '/1.svg'); assert.strictEqual(card.s, 200); assert(card.b.includes('$TMUT') && card.b.includes('3 witnesses') && card.b.includes('Mutation I')); assert(!card.b.includes('<b>'), 'names are escaped');
+    assert.strictEqual((await get('/card/' + M + '/9.svg')).s, 404);
+    const coin = JSON.parse((await get('/api/coin/' + M)).b); assert.strictEqual(coin.witnesses[1].count, 3);
+    server.close(); delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

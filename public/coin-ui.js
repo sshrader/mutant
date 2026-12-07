@@ -26,15 +26,30 @@
       '<div class="box hud lbox"><h3>Trade</h3><div id="cw" class="lmut"></div></div></div></section>';
     h += '<section><h2>Mutations</h2><p class="sub">Each form unlocks when its market cap threshold holds. A stage reached stays, even if the price falls.</p><div class="stagegrid">' +
       p.stages.map(function (s, i) {
-        var done = i <= st;
-        return '<div class="stagecard hud' + (done ? '' : ' dormant') + '"><div style="height:120px">' + G.creatureSvg(gn, forms(i)) + '</div><b>' + esc(s.name) + '</b><div class="lmut">' + (i ? s.threshold + ' SOL cap' : 'At launch') + '</div><div class="lmut" style="margin-top:4px">' + esc(s.unlock.title) + '</div>' +
-          '<div class="' + (done ? 'okc' : 'lmut') + '" style="margin-top:6px;font-size:12.5px">' + (done ? (i ? 'Mutated ' + ago(ev[i] * 1000) : 'Born ' + ago(data.job.createdAt)) : 'Dormant') + '</div></div>';
+        var done = i <= st, w = data.witnesses && data.witnesses[i], ships = s.unlock.ships !== false;
+        return '<div class="stagecard hud' + (done ? '' : ' dormant') + '"><div style="height:120px">' + G.creatureSvg(gn, forms(i)) + '</div><b>' + esc(s.name) + '</b><div class="lmut">' + (i ? s.threshold + ' SOL cap' : 'At launch') + '</div>' +
+          '<div style="margin-top:6px;font-weight:600">' + esc(s.unlock.title) + '</div><div class="lmut" style="font-size:12.5px;margin-top:2px">' + esc(s.unlock.desc) + '</div>' +
+          '<div style="margin-top:6px"><span class="tag ' + (ships ? 'live' : 'soon') + '">' + (ships ? 'Live' : 'Planned') + '</span></div>' +
+          '<div class="' + (done ? 'okc' : 'lmut') + '" style="margin-top:6px;font-size:12.5px">' + (done ? (i ? 'Mutated ' + ago(ev[i] * 1000) : 'Born ' + ago(data.job.createdAt)) : 'Dormant') + '</div>' +
+          (w ? '<div class="okc" style="font-size:12.5px;margin-top:2px">' + w.count + ' witness' + (w.count === 1 ? '' : 'es') + '</div>' : '') +
+          (done && i ? '<div class="lrow" style="justify-content:center;margin:8px 0 0"><a class="cardlink" target="_blank" rel="noopener" href="/card/' + esc(mint) + '/' + i + '.svg">Card</a><a class="cardlink" href="#" data-png="' + i + '">PNG</a></div>' : '') + '</div>';
       }).join('') + '</div></section>';
     h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + '?cluster=devnet">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + '?cluster=devnet">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a><br>' +
       'What the coin image does: the metadata the wallet reads is hosted by this site, so the picture can follow the coin\'s form. That is our word, not something the chain enforces.</div><pre id="clog" class="llog">Ready.</pre></section>';
     var keep = document.getElementById('clog') ? document.getElementById('clog').textContent : null;
     root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; drawTrade();
   }
+
+  // Turns the card into a PNG in the browser (no server image tools needed) so it can be posted anywhere.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-png]'); if (!a) return; e.preventDefault();
+    fetch('/card/' + mint + '/' + a.getAttribute('data-png') + '.svg').then(function (r) { return r.text(); }).then(function (svg) {
+      var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
+      img.onload = function () { var cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630; cv.getContext('2d').drawImage(img, 0, 0, 1200, 630); URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { var l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = 'mutant-' + data.job.symbol + '-phase-' + a.getAttribute('data-png') + '.png'; l.click(); }, 'image/png'); };
+      img.onerror = function () { say('ERROR making the PNG; use the Card link and save the image'); }; img.src = url;
+    });
+  });
 
   async function drawTrade() {
     var w = document.getElementById('cw'); if (!w) return;
