@@ -99,3 +99,5 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .fitem:hover{border-color:var(--g)}.fitem .fago{margin-left:auto;white-space:nowrap}.fdot{width:9px;height:9px;border-radius:50%;background:var(--v);flex:none}.fdot.m{background:var(--g);box-shadow:0 0 10px var(--g)}
 .fcard,.cardlink{font-size:12px;color:var(--g);border:1px solid var(--line2);border-radius:6px;padding:3px 9px;text-decoration:none;cursor:pointer}.fcard:hover,.cardlink:hover{border-color:var(--g)}
 .tag{display:inline-block;font:700 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:99px}.tag.live{background:rgba(57,255,136,.15);color:var(--g)}.tag.soon{background:rgba(255,211,90,.12);color:var(--gold)}
+
+.wbox{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;font-size:12.5px}.wbox a{font-size:12px}.wbtn{width:100%;cursor:pointer;background:transparent}

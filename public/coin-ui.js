@@ -73,16 +73,13 @@
     } catch (e) { say('ERROR ' + kind + ': ' + (e && e.message || e)); }
     busy = false; drawTrade(); load();
   }
-  async function connect() {
-    var p = provider(); if (!p) return;
-    try { var r = await p.connect(); wallet = p; addr = r.publicKey.toString(); } catch (e) { say('ERROR connect: ' + (e && e.message || 'cancelled')); }
-    drawTrade();
-  }
+  function connect() { return window.MutantWallet.connect(); }
+  window.addEventListener('mutant-wallet', function (e) { wallet = e.detail.wallet; addr = e.detail.addr; if (!addr) { tok = null; room = null; try { sessionStorage.removeItem('mt-' + mint); } catch (x) {} } drawTrade(); if (data) drawComm(); });
   function load() {
     fetch('/api/coin/' + mint).then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? 'This server is not watching that coin.' : 'Could not load the coin.'); return r.json(); })
       .then(function (d) { data = d; draw(); refreshComm(false); }).catch(function (e) { if (!data) root.innerHTML = '<p class="bad" style="padding:40px 0">' + esc(e.message) + ' <a href="/">Back</a></p>'; });
   }
-  var p0 = provider(); if (p0 && p0.connect && L) p0.connect({ onlyIfTrusted: true }).then(function (r) { wallet = p0; addr = r.publicKey.toString(); drawTrade(); }, function () {});
+  var g0 = window.MutantWallet.get(); wallet = g0.wallet; addr = g0.addr;
 
   // ---- holder room, drop ledger, vote, vesting schedule (Phases 2 and 3) ----
   var tok = null, room = null, drop = null, vote = null, commErr = '', lastComm = 0;
