@@ -1,10 +1,21 @@
 'use strict';
 // Minimal static server for the Mutant site. No dependencies.
 const crypto = require('crypto'), http = require('http'), fs = require('fs'), path = require('path');
+const G = require('./public/genome.js'), E = require('./sim/evolution.js');
 const PORT = +process.env.PORT || 3000, ROOT = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon' };
 const HEAD = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
 const json = (res, code, obj) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, HEAD)); res.end(JSON.stringify(obj)); };
+// ---- coins the server watches (written by lib/chain.mjs) ----
+const DATA = () => process.env.DATA_DIR || path.join(__dirname, 'data');
+const readJobs = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA(), 'jobs.json'), 'utf8')); } catch (e) { return {}; } };
+const readProgress = (id) => { try { return JSON.parse(fs.readFileSync(path.join(DATA(), 'progress', id + '.json'), 'utf8')); } catch (e) { return null; } };
+const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const jobByMint = (mint) => Object.values(readJobs()).find((j) => j.mint === mint) || null;
+const pathOf = (job) => { try { const all = E.loadPaths(); return all.find((p) => p.id === (job && job.pathId)) || all.find((p) => p.id === 'devnet-fast'); } catch (e) { return null; } };
+const stageOf = (job) => { const pr = job && readProgress(job.id); return pr && pr.state ? pr.state.stage : 0; };
+const formOf = (job) => { const pd = pathOf(job); return G.formFor(stageOf(job), pd ? pd.stages.length : 4); };
+
 // ---- coin metadata: the launch needs a URI to a small JSON file (and an image). Images are checked by magic bytes, not by what the browser says. ----
 const META = () => path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'meta');
 const MAX_IMG = 3 * 1024 * 1024, IMG_MIME = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
@@ -25,29 +36,56 @@ function createMetadata(req, res) {
       if (!ext || buf.length > MAX_IMG) return json(res, 400, { error: 'Add a PNG, JPG, GIF or WEBP image under 3 MB.' });
       fs.writeFileSync(path.join(META(), id + '.' + ext), buf); image = base + '/images/' + id + '.' + ext;
     }
-    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify({ name, symbol, description, image, external_url: base, createdOn: base }));
+    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify({ name, symbol, description, image, external_url: base, createdOn: base, evolving: !a.image }));
     json(res, 201, { id, uri: base + '/metadata/' + id + '.json', image });
   });
 }
-function serveMeta(p, res) {
+function serveMeta(p, req, res) {
   const m = /^\/(metadata|images)\/([a-f0-9]{16})\.(json|png|jpg|gif|webp)$/.exec(p); if (!m) return false;
   if ((m[1] === 'metadata') !== (m[3] === 'json')) return false;
   fs.readFile(path.join(META(), m[2] + '.' + m[3]), (err, data) => {
     if (err) { res.writeHead(404, HEAD); return res.end('Not found'); }
-    res.writeHead(200, Object.assign({ 'Content-Type': m[3] === 'json' ? 'application/json' : IMG_MIME[m[3]], 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' }, HEAD)); res.end(data);
+    let body = data, cache = 'public, max-age=3600';
+    if (m[3] === 'json') {
+      // A coin made without its own image shows its creature, which changes form as the coin mutates. This file is hosted by us, so what it says is our word, not the chain's.
+      try {
+        const doc = JSON.parse(data), job = Object.values(readJobs()).find((j) => j.metaId === m[2]);
+        if (doc.evolving && job) {
+          const base = originOf(req), pd = pathOf(job), st = stageOf(job), gn = G.genomeFromMint(job.mint);
+          doc.image = base + '/creature/' + job.mint + '.svg?s=' + st; doc.external_url = base + '/coin/' + job.mint;
+          doc.attributes = [{ trait_type: 'Stage', value: pd ? pd.stages[Math.min(st, pd.stages.length - 1)].name : String(st) }].concat(gn.traits.map((t) => ({ trait_type: t[0], value: t[1] })));
+          doc.properties = { files: [{ uri: doc.image, type: 'image/svg+xml' }], category: 'image' }; cache = 'public, max-age=30';
+        }
+        delete doc.evolving; body = JSON.stringify(doc);
+      } catch (e) { /* serve the file as it is */ }
+    }
+    res.writeHead(200, Object.assign({ 'Content-Type': m[3] === 'json' ? 'application/json' : IMG_MIME[m[3]], 'Cache-Control': cache, 'Access-Control-Allow-Origin': '*' }, HEAD)); res.end(body);
   });
   return true;
 }
 let lib; const chain = () => (lib = lib || import('./lib/chain.mjs'));
 const server = http.createServer((req, res) => {
-  let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
+  var p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
+  let mm = (req.method === 'GET') && p.match(/^\/creature\/([1-9A-HJ-NP-Za-km-z]{32,44})\.svg$/);
+  if (mm) {
+    const job = jobByMint(mm[1]), pd = pathOf(job), st = job ? stageOf(job) : Math.max(0, Math.min(9, +new URL(req.url, 'http://x').searchParams.get('s') || 0));
+    res.writeHead(200, Object.assign({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' }, HEAD));
+    return res.end(G.creatureSvg(G.genomeFromMint(mm[1]), G.formFor(st, pd ? pd.stages.length : 4), { bg: true, size: 512 }));
+  }
+  mm = (req.method === 'GET') && p.match(/^\/api\/coin\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
+  if (mm) {
+    const job = jobByMint(mm[1]); if (!job) return json(res, 404, { error: 'This server is not watching that coin.' });
+    const pr = readProgress(job.id) || {}, pd = pathOf(job);
+    return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
+  }
+  if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }
   if (p === '/api/coins' && req.method === 'GET') {
     const dir = process.env.DATA_DIR || path.join(__dirname, 'data'); let jobs = {};
     try { jobs = JSON.parse(fs.readFileSync(path.join(dir, 'jobs.json'), 'utf8')); } catch (e) {}
     const coins = Object.values(jobs).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60).map((j) => {
       let pr = null; try { pr = JSON.parse(fs.readFileSync(path.join(dir, 'progress', j.id + '.json'), 'utf8')); } catch (e) {}
       const last = pr && pr.samples && pr.samples[pr.samples.length - 1];
-      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null, error: pr ? pr.lastError || null : 'tracker has not started', note: pr ? pr.lastReason : null };
+      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, form: formOf(j), stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null, error: pr ? pr.lastError || null : 'tracker has not started', note: pr ? pr.lastReason : null };
     });
     return json(res, 200, { coins });
   }
@@ -56,7 +94,7 @@ const server = http.createServer((req, res) => {
     return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null });
   }
   if (p === '/api/metadata' && req.method === 'POST') return createMetadata(req, res);
-  if (req.method === 'GET' && serveMeta(p, res)) return;
+  if (req.method === 'GET' && serveMeta(p, req, res)) return;
   if (p === '/api/register' && req.method === 'POST') {
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 2000) req.destroy(); });
     return req.on('end', () => { let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }

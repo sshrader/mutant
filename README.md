@@ -32,3 +32,7 @@ One-time setup, by the site owner: open the site, connect the wallet that should
 | `CRANK_INTERVAL` | seconds between price samples, default 15 |
 
 The crank cannot read a graduated pool yet, so keep buys under the raise target (3 SOL by default).
+
+## Genome, coin page, evolving image
+
+Every coin has a genome computed from its mint address (`public/genome.js`: color, body, eyes, markings, crest). It is stable and anyone can recompute it. The creature changes **form** as the coin mutates. `/coin/<mint>` shows the creature, genome, progress and mutation history, with buy and sell. `/creature/<mint>.svg` draws the current form. A coin launched without its own image gets a metadata file whose image follows that SVG, so wallets and explorers can show the evolution. That file is hosted by this site: it is our word, not enforced on chain, and wallets may cache it or not render SVG.

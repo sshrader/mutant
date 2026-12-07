@@ -75,5 +75,24 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const withImg = await call('POST', '/api/metadata', JSON.stringify({ name: 'A', symbol: 'B', image: png })); assert.strictEqual(withImg.s, 201);
     assert.strictEqual((await call('GET', new URL(JSON.parse(withImg.b).image).pathname)).s, 200); server.close(); delete process.env.DATA_DIR;
   });
+  await t('genome is stable per mint, differs between mints, and the coin endpoints use it', async () => {
+    const G = require('../public/genome.js'), M1 = 'ENU69GjmdEQRCNZQxh3HaTgMfeGBGgtuUyWoCbQztYWt', M2 = 'So11111111111111111111111111111111111111112';
+    assert.deepStrictEqual(G.genomeFromMint(M1), G.genomeFromMint(M1)); assert.notDeepStrictEqual(G.genomeFromMint(M1), G.genomeFromMint(M2));
+    assert.strictEqual(G.formFor(0, 4), 0); assert.strictEqual(G.formFor(3, 4), 4); assert.strictEqual(G.formFor(2, 5), 2);
+    assert.notStrictEqual(G.creatureSvg(G.genomeFromMint(M1), 0), G.creatureSvg(G.genomeFromMint(M1), 4));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.DATA_DIR = dir; fs.mkdirSync(path.join(dir, 'progress'), { recursive: true }); fs.mkdirSync(path.join(dir, 'meta'), { recursive: true });
+    const id = M1.slice(0, 12), metaId = 'abcdef0123456789';
+    fs.writeFileSync(path.join(dir, 'jobs.json'), JSON.stringify({ [id]: { id, mint: M1, pool: 'P'.repeat(44), name: 'T', symbol: 'TT', pathId: 'devnet-fast', metaId, createdAt: 1 } }));
+    fs.writeFileSync(path.join(dir, 'progress', id + '.json'), JSON.stringify({ id, pathId: 'devnet-fast', state: { stage: 2, expressedAt: [0, 5, 9] }, samples: [{ t: 1, cap: 6, liquidity: 1 }], events: [], lastReason: 'x' }));
+    fs.writeFileSync(path.join(dir, 'meta', metaId + '.json'), JSON.stringify({ name: 'T', symbol: 'TT', description: '', image: 'http://x/favicon.svg', evolving: true }));
+    const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const get = (u) => new Promise((r) => http.get({ port, path: u, headers: { host: 'x.test' } }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ s: res.statusCode, b, h: res.headers })); }));
+    const svg = await get('/creature/' + M1 + '.svg'); assert.strictEqual(svg.s, 200); assert.match(svg.h['content-type'], /svg/); assert(svg.b.includes('form 4 of 5'), 'stage 2 of 4 is form 3 of 5 (index 3)');
+    const api = JSON.parse((await get('/api/coin/' + M1)).b); assert.strictEqual(api.progress.state.stage, 2); assert.strictEqual(api.path.id, 'devnet-fast');
+    assert.strictEqual((await get('/api/coin/' + M2)).s, 404); assert.strictEqual((await get('/coin/' + M1)).s, 200);
+    const meta = JSON.parse((await get('/metadata/' + metaId + '.json')).b); assert.match(meta.image, /\/creature\/ENU69.*\.svg\?s=2$/); assert(meta.attributes.some((a) => a.trait_type === 'Stage' && a.value === 'Mutation II')); assert.strictEqual(meta.evolving, undefined);
+    const list = JSON.parse((await get('/api/coins')).b); assert.strictEqual(list.coins[0].form, 3);
+    server.close(); delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
