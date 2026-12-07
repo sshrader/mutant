@@ -31,7 +31,7 @@ function createCrank({ id, pathDef, source, store }) {
     if (reading && Number.isFinite(reading.cap) && Number.isFinite(reading.liquidity)) {
       delete data.lastError;
       data.samples.push({ t: now, cap: reading.cap, liquidity: reading.liquidity });
-    }
+    } else if (reading) data.lastError = 'the price source returned a bad reading: ' + JSON.stringify(reading);
     // Drop old samples, but keep the newest one at or before the start of the window so the window start stays covered.
     const edge = keepFrom(now);
     let i = 0; while (i + 1 < data.samples.length && data.samples[i + 1].t <= edge) i++;
