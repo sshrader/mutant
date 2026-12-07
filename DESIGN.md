@@ -3,18 +3,19 @@
 A launchpad for tokens that evolve. A token starts with a basic economic configuration; named stages ("genes") switch on when market milestones are reached. The rules are committed at launch and cannot be edited afterwards.
 
 ## Stages (illustrative thresholds)
-| Market cap | Gene |
-|---|---|
-| $25K | First community event |
-| $100K | New visual identity |
-| $250K | Reward mechanism |
-| $500K | Governance module |
-| $1M | New ecosystem feature |
+Five forms, reached at four milestones. Each token's creature or art evolves with its stage.
+| Stage | Reached at | Unlock |
+|---|---|---|
+| 1. Base | launch | Core token launched, roadmap committed on-chain |
+| 2. Mutation I | $25K market cap | First community event |
+| 3. Mutation II | $100K | New visual identity |
+| 4. Transcendence | $500K | Reward mechanism |
+| 5. Ascension | $1M | Governance and one new ecosystem feature |
 
-Thresholds are examples, not promises of price appreciation. Each token chooses its own at launch.
+Thresholds are examples, not promises of price appreciation. Each token chooses its own at launch. (An earlier draft had five milestones at $25K, $100K, $250K, $500K and $1M; the site now uses the five-form scheme above.)
 
 ## MVP
-- Three stages per token (events, identity change, one more low-risk unlock).
+- Three evolution stages per token (events and an identity change first).
 - Locked genome: thresholds and changes stored in a state account at launch.
 - Public progress tracker per token.
 - Not in the MVP: reward mechanism and governance (see risks).

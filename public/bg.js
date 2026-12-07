@@ -31,7 +31,7 @@
       for (var s = 0; s < 2; s++) {
         ctx.beginPath();
         for (y = -10; y <= H + 10; y += 6) { t = y / h.wl * 6.2832 + ph; var x = h.cx + (s ? -1 : 1) * h.amp * Math.sin(t); if (y === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-        ctx.strokeStyle = s ? 'rgba(167,139,250,' + (base + 0.12) + ')' : 'rgba(125,240,220,' + (base + 0.12) + ')'; ctx.lineWidth = h.faint ? 2 : 2.5; ctx.stroke();
+        ctx.strokeStyle = s ? 'rgba(157,92,255,' + (base + 0.12) + ')' : 'rgba(57,255,136,' + (base + 0.12) + ')'; ctx.lineWidth = h.faint ? 2 : 2.5; ctx.stroke();
       }
       for (i = 0; i < h.pairs.length; i++) {
         y = i * STEP; t = y / h.wl * 6.2832 + ph; xa = h.cx + h.amp * Math.sin(t); xb = h.cx - h.amp * Math.sin(t); d = Math.abs(Math.cos(t)); op = base * (0.45 + 0.55 * d);
