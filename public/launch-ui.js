@@ -65,7 +65,7 @@ function loadCoins(){
   fetch('/api/coins').then(function(r){return r.json()}).then(function(j){
     if(!j.coins.length){g.innerHTML='<div class="lmut">No coins yet. Be the first to launch one.</div>';return}
     g.innerHTML=j.coins.map(function(c){var bars='';for(var i=0;i<4;i++)bars+='<i class="'+(i<=c.stage?'on':'')+'"></i>';
-      return '<a class="coin hud" target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+esc(c.mint)+'?cluster=devnet"><b>'+esc(c.name)+'</b> <span class="lmut">$'+esc(c.symbol)+'</span><div class="stage">'+bars+'</div><div class="lmut">'+esc(NAMES[c.stage]||c.stage)+(c.cap!=null?' · cap '+Number(c.cap).toFixed(2)+' SOL':'')+'</div></a>'}).join('');
+      return '<a class="coin hud" target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+esc(c.mint)+'?cluster=devnet"><b>'+esc(c.name)+'</b> <span class="lmut">$'+esc(c.symbol)+'</span><div class="stage">'+bars+'</div><div class="lmut">'+esc(NAMES[c.stage]||c.stage)+(c.cap!=null?' · cap '+Number(c.cap).toFixed(2)+' SOL':'')+'</div>'+(c.error?'<div class="bad" style="font-size:12px;margin-top:6px">'+esc(c.error)+'</div>':'')+'</a>'}).join('');
   }).catch(function(){g.innerHTML='<div class="lmut">Could not load coins.</div>'});
 }
 $('go').onclick=go;

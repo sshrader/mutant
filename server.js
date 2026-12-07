@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
     const coins = Object.values(jobs).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60).map((j) => {
       let pr = null; try { pr = JSON.parse(fs.readFileSync(path.join(dir, 'progress', j.id + '.json'), 'utf8')); } catch (e) {}
       const last = pr && pr.samples && pr.samples[pr.samples.length - 1];
-      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null };
+      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null, error: pr ? pr.lastError || null : 'tracker has not started', note: pr ? pr.lastReason : null };
     });
     return json(res, 200, { coins });
   }
