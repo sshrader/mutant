@@ -7,6 +7,7 @@ A token launchpad where coins **evolve**. Every token launches with a basic setu
 ## Run it
 ```
 npm start        # serves public/ on $PORT (default 3000), no dependencies
+npm test         # rules simulator (sim/) and server tests, no dependencies
 ```
 Health check: `GET /api/health`.
 

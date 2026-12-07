@@ -26,6 +26,38 @@ Thresholds are examples, not promises of price appreciation. Each token chooses 
 - **`express(stage)`**: permissionless. Succeeds only if the price condition has held for the required time. Applies only the change committed in the genome.
 - **Identity change**: the token's metadata update authority is held by the Mutant program (a PDA), so it can apply only the pre-committed metadata. The security verifier can then treat this as "evolving, rules locked" rather than as mutable metadata.
 
+## Evolution step ideas
+**Identity (low risk, MVP):** art/name-card swap per stage from art committed at launch; early-holder badges ("there at stage 2").
+**Branching:** at stage 3 holders pick between two forms (vote, or the winning on-chain metric such as buy volume vs holder count), so every token's path differs.
+**Money mechanics (legal review first):**
+- *Milestone vesting*: the creator allocation unlocks per stage instead of by time, so the team is paid only as the token grows.
+- *Fee-funded rewards*: a share of the platform fee fills a holder reward pool (answers "where do rewards come from").
+- *Staged burns or buybacks*: a set slice of treasury burns at a stage.
+**Rule choice:** stages are one-way. A price drop never undoes an unlock.
+
+## LaunchLab integration (from Raydium's docs; verify against the current IDL before building)
+- Flow: bonding curve, then automatic migration to a Raydium pool when the raise target is reached. After graduation, curve buy/sell reject and trading continues on the pool. Launch with `migrateType: 'cpmm'` only: CPMM and CLMM keep an observation account (a ring buffer of cumulative price samples usable for a manipulation-resistant TWAP); AMM v4 does not.
+- Platform PDA: Mutant can register its own platform (own branding, platform fee, migration parameters) without a separate program. The platform fee destination receives the platform's cut before and after migration; this is the natural funding source for a reward pool. This is when `PLATFORM_ID` becomes needed.
+- Vesting in LaunchLab is time-based (up to 30% of supply, cliff plus linear unlock). Milestone vesting therefore means Mutant's own program holds the creator allocation and releases it by stage.
+- Creator fees: a pre-migration vault, and a post-migration Fee Key NFT. A Fee Key NFT could be held by Mutant's program.
+- Price source: use the pool's observation account on-chain. The API's `priceUsd` is computed off-chain and is not safe as an on-chain oracle.
+- **Open:** stages reached before graduation (for example $25K) have no pool observation account. Read curve state and have Mutant checkpoint its own samples. Not yet confirmed.
+
+## Expression rule (modeled and tested in `sim/`)
+A stage can be expressed (by anyone) only if all hold:
+1. It is the next stage in order (one at a time, never backwards).
+2. Market cap stayed at or above the threshold for at least 90% of the hold window (for example 1 hour).
+3. Liquidity stayed at or above a minimum for the whole window.
+4. Price samples cover the window with no gap larger than the maximum.
+Finding from the simulator: a plain time-weighted average is not enough. A 10-minute pump to a huge market cap near the end of the window drags the average over the threshold, so the rule uses time-above-threshold instead.
+
+## Testing plan
+- **Level 0, done: rules simulator** (`sim/evolution.js`, `npm test`). 12 tests: normal climb, brief pump, short vs long dip, thin liquidity, sparse samples, ordering, irreversibility, final stage, vesting, bad genomes. It models the rules only, not the chain.
+- **Level 1: program unit tests** once the on-chain program exists (state layout, `express` checks, vesting release). Needs a Rust toolchain with network access.
+- **Level 2: devnet.** Launch a test token on LaunchLab (devnet) with a small raise target. Then: (a) climb honestly with test SOL and confirm each stage expresses; (b) pump and dump in one window, confirm nothing expresses; (c) drain liquidity mid-window, confirm it blocks; (d) skip the crank for longer than the maximum gap, confirm it blocks; (e) read the pool observation account after graduation and compare with the simulator; (f) confirm creator vesting releases only on expression.
+- **Level 3: mainnet dry run** with tiny amounts, only after an audit and legal review of the reward and governance stages.
+- **Needed before Level 2:** a launcher for Mutant (QPAD's `src/launch.js` is the starting point) and a decision on curve-state reading for pre-graduation stages.
+
 ## Hard problems
 1. **Market cap is not on-chain.** Read a time-weighted price from a pool, require minimum liquidity, and require the level to hold for a set time. Without this, a brief pump on a thin pool triggers a stage.
 2. **Tokens cannot gain features after creation.** Token-2022 extensions are fixed at mint, so new features live in the Mutant program and state, wrapping the token.
