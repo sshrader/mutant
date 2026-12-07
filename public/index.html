@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mutant - tokens that evolve</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="A launchpad where tokens evolve. Launch with a simple setup; new features unlock as the market reaches milestones, under rules locked on-chain at launch.">
 <meta name="theme-color" content="#05040b">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
@@ -26,6 +27,8 @@
 <section id="launch"><h2>Launch a token</h2><p class="sub">Devnet test. Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. Set your wallet to devnet and fund it with devnet SOL.</p>
 <div class="two"><div class="box hud lbox"><h3>1. Wallet</h3><div id="w" class="lmut">Loading…</div></div>
 <div class="box hud lbox"><h3>2. Launch</h3><div class="lrow"><input id="name" value="Test Mutant" size="14" maxlength="32" aria-label="Name"><input id="symbol" value="TMUT" size="7" maxlength="10" aria-label="Symbol"></div>
+<div class="lrow"><input id="desc" placeholder="Description (optional)" size="34" maxlength="500" aria-label="Description"></div>
+<div class="lrow"><label class="lmut">Image (optional, PNG/JPG/GIF/WEBP, 3 MB max) <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label></div>
 <div class="lrow"><label class="lmut">Raise (SOL) <input id="raise" value="3" size="3"></label><label class="lmut">First buy (SOL) <input id="buy" value="0.1" size="4"></label></div>
 <div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). The test path is <b>devnet-test</b>: stages at 2 / 5 / 10 SOL, each held 5 minutes.</div>
 <div class="lrow"><button type="button" class="btn" id="go" disabled>Launch</button></div></div></div>

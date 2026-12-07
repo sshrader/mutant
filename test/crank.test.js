@@ -49,5 +49,18 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const bad = await new Promise((r) => { const q = http.request({ port, path: '/api/register', method: 'POST' }, (res) => { res.resume(); res.on('end', () => r(res.statusCode)); }); q.end('not json'); }); assert.strictEqual(bad, 400);
     server.close();
   });
+  await t('metadata endpoint stores a coin, rejects fake images, and serves the JSON', async () => {
+    process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const call = (m, u, b) => new Promise((r) => { const q = http.request({ port, path: u, method: m, headers: { host: 'x.test' } }, (res) => { let t = ''; res.on('data', (d) => (t += d)); res.on('end', () => r({ s: res.statusCode, b: t })); }); q.end(b); });
+    const ok = await call('POST', '/api/metadata', JSON.stringify({ name: 'A', symbol: 'B' })); assert.strictEqual(ok.s, 201);
+    const meta = JSON.parse(ok.b); assert.match(meta.uri, /\/metadata\/[a-f0-9]{16}\.json$/);
+    const got = await call('GET', new URL(meta.uri).pathname); assert.strictEqual(got.s, 200); assert.strictEqual(JSON.parse(got.b).symbol, 'B');
+    assert.strictEqual((await call('POST', '/api/metadata', JSON.stringify({ name: 'A', symbol: 'B', image: 'data:image/png;base64,AAAA' }))).s, 400);
+    assert.strictEqual((await call('POST', '/api/metadata', JSON.stringify({ name: '', symbol: '' }))).s, 400);
+    assert.strictEqual((await call('GET', '/metadata/../../etc.json')).s, 404);
+    const png = 'data:image/png;base64,' + Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(20)]).toString('base64');
+    const withImg = await call('POST', '/api/metadata', JSON.stringify({ name: 'A', symbol: 'B', image: png })); assert.strictEqual(withImg.s, 201);
+    assert.strictEqual((await call('GET', new URL(JSON.parse(withImg.b).image).pathname)).s, 200); server.close(); delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

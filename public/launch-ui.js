@@ -37,7 +37,12 @@ async function makePlatform(){
 async function go(){
   busy=true;$('go').disabled=true;
   try{
-    var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),raiseSol:+$('raise').value,buySol:+$('buy').value},step);
+    say('Saving the coin details');
+    var image='';var f=$('img').files&&$('img').files[0];
+    if(f){if(f.size>3*1024*1024)throw new Error('Image is over 3 MB.');image=await new Promise(function(ok,no){var fr=new FileReader();fr.onload=function(){ok(fr.result)};fr.onerror=function(){no(new Error('Could not read the image'))};fr.readAsDataURL(f)})}
+    var mr=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value.trim(),symbol:$('symbol').value.trim(),description:$('desc').value.trim(),image:image})}),meta=await mr.json();
+    if(!mr.ok)throw new Error(meta.error||'Could not save the coin details');
+    var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:+$('raise').value,buySol:+$('buy').value},step);
     say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
     coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim()};ls('mutant.coin',JSON.stringify(coin));
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
