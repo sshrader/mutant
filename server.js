@@ -26,6 +26,16 @@ function testApi(req, res, p) {
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
   if (p.startsWith('/api/test/')) return testApi(req, res, p);
+  if (p === '/api/coins' && req.method === 'GET') {
+    const dir = process.env.DATA_DIR || path.join(__dirname, 'data'); let jobs = {};
+    try { jobs = JSON.parse(fs.readFileSync(path.join(dir, 'jobs.json'), 'utf8')); } catch (e) {}
+    const coins = Object.values(jobs).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60).map((j) => {
+      let pr = null; try { pr = JSON.parse(fs.readFileSync(path.join(dir, 'progress', j.id + '.json'), 'utf8')); } catch (e) {}
+      const last = pr && pr.samples && pr.samples[pr.samples.length - 1];
+      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null };
+    });
+    return json(res, 200, { coins });
+  }
   if (p === '/api/config' && req.method === 'GET') {
     return devnet().then((d) => d.platformAddress()).then((platform) => json(res, 200, { platform, rpc: process.env.PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com' })).catch((e) => json(res, 503, { error: String(e.message || e) }));
   }

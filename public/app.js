@@ -77,7 +77,7 @@
   }).then(function (ps) { PATHS = ps; curPath = ps[0]; STAGES = fromPath(curPath); $('psum').textContent = curPath.summary; renderPaths(); apply(); }).catch(function () { $('paths').hidden = true; });
   // sidebar: highlight the section in view
   (function () {
-    var links = {}, ids = ['top', 'how', 'works', 'rules', 'mvp'];
+    var links = {}, ids = ['top', 'coins-sec', 'launch', 'how', 'works', 'rules', 'mvp'];
     Array.prototype.forEach.call(document.querySelectorAll('.menu a'), function (a) { links[a.getAttribute('data-s')] = a; });
     function mark(id) { ids.forEach(function (k) { if (links[k]) { links[k].classList.toggle('on', k === id); if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); } }); }
     mark('top'); if (!window.IntersectionObserver) return;
