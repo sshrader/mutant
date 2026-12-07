@@ -92,3 +92,11 @@ Still needed before a real devnet launch:
 
 ## Relation to QPAD
 Separate product with its own brand. The QPAD verifier (security grades from chain data) can be reused later as a trust layer on launched tokens.
+
+## The crank (built, `crank/`)
+
+`npm run crank -- --scenario honest|pump|thin|gap|crash` runs the devnet-test rules against a simulated price feed with a fake clock.
+`crank/crank.js` samples a price source on a timer, prunes old samples, tries to express one stage per tick with the same code as `sim/`, and saves progress to `DATA_DIR/progress/<id>.json`. The server serves it at `/api/progress/<id>`.
+
+Live reading (`crank/chain-source.mjs`, **not run**): before graduation, price comes from the LaunchLab curve account, using the decode and formula already working in AnonPay (`launchlabCurve`): `(virtualB + realB) / (virtualA - realA)`, market cap = price × supply, liquidity = SOL raised into the curve. This answers the earlier open question about stages reached before graduation: read the curve account directly and keep our own samples.
+**Still open:** after graduation the curve is frozen, so the source refuses and the CPMM pool must be read. And the curve numbers for a devnet test must put the starting market cap below the first threshold (2 SOL), which a pump.fun-style 85 SOL raise will not (check the start cap the SDK produces before launching).

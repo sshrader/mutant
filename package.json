@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Mutant: a launchpad for tokens that evolve. Landing page (concept stage).",
-  "scripts": { "start": "node server.js", "test": "node test/sim.test.js", "simulate": "node sim/run.js" },
+  "scripts": { "start": "node server.js", "test": "node test/sim.test.js && node test/crank.test.js", "simulate": "node sim/run.js",
+    "crank": "node crank/run.js" },
   "engines": { "node": ">=20" }
 }
