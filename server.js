@@ -4,9 +4,29 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const PORT = +process.env.PORT || 3000, ROOT = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon' };
 const HEAD = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
+const crypto = require('crypto');
+// Devnet test API (lib/devnet.mjs). Off unless TEST_TOKEN is set. It spends a throwaway DEVNET wallet only.
+const json = (res, code, obj) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, HEAD)); res.end(JSON.stringify(obj)); };
+const authOk = (req) => { const want = Buffer.from(process.env.TEST_TOKEN || ''), got = Buffer.from(String(req.headers['x-test-token'] || '')); return want.length > 0 && want.length === got.length && crypto.timingSafeEqual(want, got); };
+let lib; const devnet = () => (lib = lib || import('./lib/devnet.mjs'));
+function testApi(req, res, p) {
+  if (!process.env.TEST_TOKEN) return json(res, 404, { error: 'Test API is off. Set TEST_TOKEN to turn it on.' });
+  if (!authOk(req)) return json(res, 401, { error: 'Wrong token.' });
+  const act = p.slice('/api/test/'.length), logs = [];
+  let body = ''; req.on('data', (d) => { body += d; if (body.length > 10000) req.destroy(); });
+  req.on('end', async () => {
+    try {
+      const a = body ? JSON.parse(body) : {}, d = await devnet(), log = (m) => logs.push(m);
+      const run = { status: () => d.status(), airdrop: () => d.airdrop(+a.sol || 1), platform: () => d.createPlatform(), launch: () => d.launch({ name: String(a.name || '').slice(0, 32), symbol: String(a.symbol || '').slice(0, 10), raise: +a.raise || 3, buy: +a.buy || 0 }, log), buy: () => d.buy({ id: String(a.id || ''), sol: +a.sol }, log) }[act];
+      if (!run || (act !== 'status' && req.method !== 'POST')) return json(res, 404, { error: 'No such action.' });
+      json(res, 200, Object.assign({ ok: true, logs }, await run()));
+    } catch (e) { json(res, 500, { ok: false, error: String(e.message || e), logs }); }
+  });
+}
 const server = http.createServer((req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, HEAD); return res.end('Method not allowed'); }
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
+  if (p.startsWith('/api/test/')) return testApi(req, res, p);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, HEAD); return res.end('Method not allowed'); }
   if (p === '/api/health') { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, HEAD)); return res.end('{"ok":true}'); }
   const m = p.match(/^\/api\/progress\/([A-Za-z0-9_-]{1,64})$/);
   if (m) {
@@ -25,5 +45,5 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : data);
   });
 });
-if (require.main === module) server.listen(PORT, '0.0.0.0', () => console.log('Mutant on ' + PORT));
+if (require.main === module) server.listen(PORT, '0.0.0.0', () => { console.log('Mutant on ' + PORT); if (process.env.TEST_TOKEN) devnet().then((d) => d.resume()).catch((e) => console.error('resume failed:', e.message)); });
 module.exports = server;

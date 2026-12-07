@@ -41,5 +41,11 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     assert.strictEqual((await get('/api/progress/nope')).s, 404); assert.strictEqual((await get('/api/progress/..%2Fsecret')).s, 404);
     server.close();
   });
+  await t('test API is off without TEST_TOKEN and rejects a wrong token', async () => {
+    delete process.env.TEST_TOKEN; const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const req = (tok) => new Promise((r) => { const q = http.request({ port, path: '/api/test/status', headers: tok ? { 'x-test-token': tok } : {} }, (res) => { res.resume(); res.on('end', () => r(res.statusCode)); }); q.end(); });
+    assert.strictEqual(await req('x'), 404); process.env.TEST_TOKEN = 'secret-token';
+    assert.strictEqual(await req(), 401); assert.strictEqual(await req('wrong-token!'), 401); delete process.env.TEST_TOKEN; server.close();
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

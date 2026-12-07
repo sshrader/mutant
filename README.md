@@ -16,12 +16,10 @@ Connect this repo with the Root Directory empty. Railpack detects Node from `pac
 
 Milestone values used in examples are illustrative, not promises of price appreciation. Nothing here is investment advice.
 
-## Devnet test launch (scripts untested: no network or SDK where they were written)
+## Devnet test on Railway (untested)
 
-```
-npm i --no-save @solana/web3.js bn.js @raydium-io/raydium-sdk-v2
-KEYPAIR=admin.json node scripts/platform.mjs                       # once; prints MUTANT_PLATFORM
-KEYPAIR=me.json MUTANT_PLATFORM=<addr> node scripts/launch.mjs --name "Test Mutant" --symbol TMUT --raise 3 --buy 0.1
-npm run crank -- --path devnet-test --pool <pool> --id <mint prefix>   # the launch script prints this line
-```
-Both scripts refuse mainnet. The launch is a 3 SOL raise on pump.fun's curve shape so the start market cap should sit under the 2 SOL first threshold; the script reads the pool back and warns if not. Trade against it (buy to push the cap past 2, 5, 10 SOL and hold) to watch stages express. The crank refuses a graduated pool, so keep the test below the raise target for now.
+Set one variable on the Railway service: `TEST_TOKEN` (any long secret). Then open `/test.html`, paste the token, and:
+1. note the wallet address it shows and fund it with devnet SOL (Airdrop button, or faucet.solana.com);
+2. Create platform (once); 3. Launch; 4. use Buy SOL on the coin to push its market cap past 2 / 5 / 10 SOL and hold it.
+
+The server keeps its own throwaway devnet wallet and runs the crank in-process, saving progress to `DATA_DIR` (add a volume and set `DATA_DIR` to keep the wallet and coins across redeploys). `SOLANA_RPC_URL` is optional (a Helius/QuickNode devnet URL avoids public rate limits). Devnet only; never fund that wallet with real SOL. The same code runs from a terminal: `node scripts/platform.mjs`, `node scripts/launch.mjs --name X --symbol Y`.

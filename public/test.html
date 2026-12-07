@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Mutant devnet test</title>
+<style>
+body{margin:0;background:#07090d;color:#d9e6dd;font:15px/1.5 system-ui,sans-serif;padding:24px;max-width:860px;margin:auto}
+h1{color:#39ff88;font-size:22px}h2{font-size:15px;color:#9d5cff;margin:24px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+input,button{font:inherit;padding:8px 10px;border-radius:6px;border:1px solid #2a3a30;background:#0d131a;color:#d9e6dd}
+button{cursor:pointer;border-color:#39ff88;color:#39ff88}button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.box{border:1px solid #1f2b24;border-radius:8px;padding:12px;margin:8px 0;background:#0a0f14}
+pre{white-space:pre-wrap;word-break:break-all;background:#05070a;padding:10px;border-radius:6px;max-height:260px;overflow:auto;margin:6px 0}
+.bar{height:8px;background:#16201a;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#39ff88,#9d5cff)}
+.muted{color:#7f9488}.warn{color:#ffd35a}.bad{color:#ff6b6b}
+</style></head><body>
+<h1>Mutant devnet test</h1>
+<p class="muted">Devnet only. Uses a throwaway wallet that lives on the server. Send me any red error text.</p>
+<div class="row"><input id="tok" type="password" placeholder="TEST_TOKEN" size="28"><button id="save">Connect</button></div>
+
+<h2>1. Wallet</h2><div class="box"><div id="wallet" class="muted">Not connected.</div>
+<div class="row"><button data-a="status">Refresh</button><button data-a="airdrop">Airdrop 1 SOL</button><button data-a="platform">Create platform</button></div>
+<div class="muted">If the airdrop is rate-limited, send devnet SOL to the address above from faucet.solana.com. About 1 SOL is plenty.</div></div>
+
+<h2>2. Launch a test coin</h2><div class="box"><div class="row">
+<input id="name" value="Test Mutant" size="14"><input id="symbol" value="TMUT" size="7">
+<label class="muted">raise SOL <input id="raise" value="3" size="3"></label><label class="muted">first buy SOL <input id="buy" value="0.1" size="4"></label>
+<button data-a="launch">Launch</button></div></div>
+
+<h2>3. Your coins</h2><div id="jobs" class="muted">None yet.</div>
+
+<h2>Log</h2><pre id="log">Ready.</pre>
+<script>
+const $ = (id) => document.getElementById(id), logEl = $('log');
+const say = (t, cls) => { logEl.textContent = new Date().toLocaleTimeString() + '  ' + t + '\n' + logEl.textContent; };
+try { $('tok').value = sessionStorage.getItem('tt') || ''; } catch (e) {}
+const call = async (act, body) => {
+  const r = await fetch('/api/test/' + act, { method: body === undefined ? 'GET' : 'POST', headers: { 'x-test-token': $('tok').value, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: 'bad response ' + r.status })); if (!r.ok || j.error) throw new Error(j.error || r.status + (j.logs && j.logs.length ? '\n' + j.logs.join('\n') : '')); return j;
+};
+let jobs = [];
+async function refresh() {
+  const s = await call('status'); jobs = s.jobs;
+  $('wallet').innerHTML = `<b>${s.address}</b><br>${s.balanceSol.toFixed(3)} SOL · platform ${s.platformExists ? 'ready' : '<span class="warn">not created yet</span>'}${s.keyPersistent ? '' : '<br><span class="warn">Wallet is not on a volume: a redeploy makes a new one. Fine for a quick test.</span>'}`;
+  drawJobs();
+}
+async function drawJobs() {
+  if (!jobs.length) { $('jobs').textContent = 'None yet.'; return; }
+  const out = [];
+  for (const j of jobs) {
+    let p = null; try { p = await (await fetch('/api/progress/' + j.id)).json(); } catch (e) {}
+    out.push(`<div class="box"><b>${j.name} (${j.symbol})</b> <span class="muted">${j.mint}</span><br>` + (p && p.state ? progressHtml(j, p) : '<span class="muted">waiting for the first sample…</span>') +
+      `<div class="row"><input id="b-${j.id}" value="0.5" size="4"><button data-buy="${j.id}">Buy SOL</button></div></div>`);
+  }
+  $('jobs').innerHTML = out.join('');
+}
+function progressHtml(j, p) {
+  const last = p.samples[p.samples.length - 1], names = ['Base', 'Mutation I', 'Mutation II', 'Mutation III'];
+  return `Stage <b>${names[p.state.stage] || p.state.stage}</b> · cap ${last ? last.cap.toFixed(3) : '?'} SOL · liquidity ${last ? last.liquidity.toFixed(2) : '?'} SOL<br><span class="muted">${p.lastError ? '<span class="bad">' + p.lastError + '</span>' : p.lastReason}</span>` +
+    (p.events.length ? '<br>' + p.events.map((e) => '✔ ' + e.name).join(' · ') : '');
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'save') { try { sessionStorage.setItem('tt', $('tok').value); } catch (x) {} return refresh().catch((x) => say('ERROR ' + x.message)); }
+  b.disabled = true;
+  try {
+    if (b.dataset.buy) { const r = await call('buy', { id: b.dataset.buy, sol: +$('b-' + b.dataset.buy).value }); say('bought: ' + r.sigs.join(' ')); }
+    else if (b.dataset.a === 'status') await refresh();
+    else if (b.dataset.a === 'airdrop') { await call('airdrop', { sol: 1 }); say('airdrop ok'); }
+    else if (b.dataset.a === 'platform') { const r = await call('platform', {}); say('platform ' + r.platform + (r.existed ? ' (already existed)' : ' created')); }
+    else if (b.dataset.a === 'launch') {
+      say('launching… this can take a minute');
+      const r = await call('launch', { name: $('name').value, symbol: $('symbol').value, raise: +$('raise').value, buy: +$('buy').value });
+      say('LAUNCHED ' + r.job.mint + '\nstart cap ' + r.startCapSol.toFixed(3) + ' SOL, raise target ' + r.raiseTargetSol + ' SOL' + (r.warning ? '\nWARNING: ' + r.warning : '')); 
+    }
+    await refresh();
+  } catch (x) { say('ERROR ' + x.message); } finally { b.disabled = false; }
+});
+setInterval(() => { if ($('tok').value && jobs.length) drawJobs(); }, 10000);
+if ($('tok').value) refresh().catch((x) => say('ERROR ' + x.message));
+</script></body></html>
