@@ -32,7 +32,9 @@ export function inspect(msg, keys, { user, mint, program, platform, lamports, fi
       if (data.length !== 12 || view.getUint32(0, true) !== 2 || !accts[0].equals(user) || !accts[1].equals(wsol)) refuse('an unexpected SOL transfer.');
       spent += view.getBigUint64(4, true);
     } else if (id.equals(TOKEN_PROGRAM_ID) || id.equals(TOKEN_2022_PROGRAM_ID)) {
-      if (data[0] !== 17) refuse('an unexpected token instruction.'); // 17 = SyncNative
+      // 17 = SyncNative. 9 = CloseAccount, allowed only to unwrap this wallet's own wrapped SOL back to this wallet (a sell pays out as wrapped SOL).
+      const unwrap = data[0] === 9 && data.length === 1 && accts[0].equals(wsol) && accts[1].equals(user) && accts[2].equals(user);
+      if (data[0] !== 17 && !unwrap) refuse('an unexpected token instruction.');
     } else if (id.equals(program)) {
       if (!accts.some((k) => k.equals(platform))) refuse('the launch does not use this platform.');
       if (!accts.some((k) => k.equals(mint))) refuse('the launch is for a different coin.');

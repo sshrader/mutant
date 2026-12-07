@@ -42,8 +42,8 @@ async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
     const simulate = (tx) => conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
     const { program, platform, user } = guardOpts, pairs = [vaultPair.platform(program, platform, NATIVE_MINT), vaultPair.creator(program, user, NATIVE_MINT)];
     let sim = await simulate(built.txs[0]);
-    // InvalidInput (6002) on a buy: this program version wants the newer fee vault addresses.
-    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /buy_exact_in/.test(l))) {
+    // InvalidInput (6002) on a buy or sell: this program version wants the newer fee vault addresses.
+    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /(buy|sell)_exact_in/.test(l))) {
       const txs = [];
       for (let i = 0; i < built.txs.length; i++) { const tx = await withUpgradedVaults(conn, built.txs[i], program, pairs); await checkLaunchTx(conn, tx, { ...guardOpts, first: i === 0 && guardOpts.first }); txs.push(tx); }
       built.txs = txs; sim = await simulate(built.txs[0]);
@@ -107,6 +107,26 @@ export async function buyMore({ wallet, user, platform, mint, sol }, step) {
   const txs = out.transactions || (out.transaction ? [out.transaction] : []);
   for (const tx of txs) await checkLaunchTx(conn, tx, { user: userKey, mint: mintKey, program, platform: platformKey, lamports, first: false });
   return sendBuilt(conn, wallet, { txs }, { user: userKey, mint: mintKey, program, platform: platformKey, lamports, first: false }, step, 'Buy');
+}
+
+// Sells a share of the connected wallet's tokens of this coin back to the curve. Only works before the coin graduates.
+export async function sellMore({ wallet, user, platform, mint, percent }, step) {
+  if (!(percent > 0 && percent <= 100)) throw new Error('Pick a share to sell between 1 and 100%.');
+  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
+  const { conn } = await open('devnet');
+  const accts = await conn.getParsedTokenAccountsByOwner(userKey, { mint: mintKey });
+  const total = accts.value.reduce((a, x) => a + BigInt(x.account.data.parsed.info.tokenAmount.amount), 0n);
+  if (total === 0n) throw new Error('This wallet holds none of this coin.');
+  const amount = percent >= 100 ? total : (total * BigInt(Math.round(percent * 100))) / 10000n;
+  if (amount === 0n) throw new Error('That share rounds to zero tokens.');
+  const raydium = await loadRaydium({}, conn, userKey);
+  await raydium.account.fetchWalletTokenAccounts().catch(() => null);
+  const out = await raydium.launchpad.sellToken({ programId: program, mintA: mintKey, sellAmount: new BN(amount.toString()), slippage: new BN(500), txVersion: TxVersion.V0 });
+  const txs = out.transactions || (out.transaction ? [out.transaction] : []);
+  if (!txs.length) throw new Error('The Raydium SDK built no transaction.');
+  const g = { user: userKey, mint: mintKey, program, platform: platformKey, lamports: new BN(0), first: false };
+  for (const tx of txs) await checkLaunchTx(conn, tx, g);
+  return sendBuilt(conn, wallet, { txs }, g, step, 'Sell');
 }
 
 // One-time setup by the site owner: creates Mutant's own LaunchLab platform account, so the platform fee goes to the signing wallet.
