@@ -92,7 +92,7 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .stagecard{padding:14px;text-align:center}.stagecard b{font:700 15px var(--head);display:block;margin-top:6px}.stagecard.dormant svg{filter:grayscale(1) brightness(.5)}
 .stagecard svg{width:100%;height:100%}.okc{color:var(--g)}#coinpage .bar{height:8px;background:#16132b;border-radius:4px;overflow:hidden}#coinpage .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--v))}
 #coinpage .lrow button,#coinpage input,#coinpage select{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line2);background:#0b0a17;color:var(--txt)}#coinpage .lrow button{cursor:pointer}#coinpage .lrow button:hover{border-color:var(--g)}#coinpage .lrow button.p{border-color:var(--g);color:var(--g)}
-#coinpage figure.big svg{width:100%;max-width:340px;height:auto}.coin .thumb{width:84px;height:76px;float:right;margin:-4px -2px 0 8px}.coin .thumb svg{width:100%;height:100%}
+#coinpage figure.big svg{width:100%;max-width:340px;height:auto}.coin .thumb{width:92px;height:92px;float:right;margin:-2px 0 4px 12px;shape-outside:circle(50%)}.coin .thumb svg{width:100%;height:100%;overflow:visible;transform:scale(.82)}
 
 /* activity feed and unlock tags */
 .feed{display:flex;flex-direction:column;gap:8px;max-width:760px}.fitem{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#0a0916;color:var(--txt);text-decoration:none}
@@ -103,3 +103,6 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .wbox{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;font-size:12.5px}.wbox a{font-size:12px}.wbtn{width:100%;cursor:pointer;border:0;font-family:inherit}
 
 .stack{display:flex;flex-direction:column;gap:18px;max-width:760px}section{padding-bottom:72px}.sidefoot .btn.sm{white-space:nowrap}
+
+.coin{overflow:hidden;min-height:116px}.coin .stage{margin:10px 0 6px}
+.coin .stage::after,#launch .stage::after{display:none}.coin .thumb{width:104px;height:96px}.coin .thumb svg{transform:scale(.9)}
