@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mutant - tokens that mutate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+body{margin:0;background:#060b12}
+a{color:#7df0dc}
+a.btn:hover{filter:brightness(1.12)}
+button:focus-visible,a:focus-visible{outline:2px solid #7df0dc;outline-offset:3px}
+</style>
+</helmet>
+<div style="background:radial-gradient(900px 600px at 82% 8%,#0d2a3a 0,transparent 60%),radial-gradient(700px 500px at 0 30%,#1a1240 0,transparent 60%),#060b12;color:#e9f1f5;font-family:'Inter',system-ui,sans-serif;font-size:16px;line-height:1.6;min-height:100%">
+<div style="max-width:1200px;margin:0 auto;padding:0 32px;box-sizing:border-box">
+
+<nav style="display:flex;align-items:center;gap:24px;padding:22px 0;flex-wrap:wrap">
+<a href="#top" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#e9f1f5;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;letter-spacing:-0.01em">
+<svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M4,2 C4,12 22,18 22,28" fill="none" stroke="#7df0dc" stroke-width="2.6" stroke-linecap="round"/><path d="M22,2 C22,12 4,18 4,28" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/><line x1="8" y1="9" x2="18" y2="9" stroke="#ff5d8f" stroke-width="2"/><line x1="8" y1="21" x2="18" y2="21" stroke="#ffc857" stroke-width="2"/></svg>
+Mutant</a>
+<div style="margin-left:auto;display:flex;gap:28px;align-items:center;flex-wrap:wrap">
+<a href="#how" style="color:#9fb2bd;text-decoration:none;font-size:15px">The genome</a>
+<a href="#rules" style="color:#9fb2bd;text-decoration:none;font-size:15px">Rules</a>
+<a href="#mvp" style="color:#9fb2bd;text-decoration:none;font-size:15px">Roadmap</a>
+<a class="btn" href="#how" style="background:linear-gradient(90deg,#7df0dc,#a78bfa);color:#060b12;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:999px;font-size:15px">Launch a token</a>
+</div>
+</nav>
+
+<header id="top" style="display:flex;gap:48px;flex-wrap:wrap;align-items:center;padding:48px 0 72px">
+<div style="flex:1 1 440px;min-width:0">
+<div style="display:inline-block;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#7df0dc;border:1px solid #1f3a44;border-radius:999px;padding:6px 14px">Beta concept</div>
+<h1 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:68px;line-height:1.02;letter-spacing:-0.03em;margin:22px 0 14px">Tokens that<br><span style="background:linear-gradient(90deg,#7df0dc,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent">mutate.</span></h1>
+<div style="font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:0.18em;margin:0 0 22px"><span style="color:#ff5d8f">A</span><span style="color:#ffc857">T</span><span style="color:#4de1a0">G</span><span style="color:#5aa9ff">C</span><span style="color:#ff5d8f">A</span><span style="color:#4de1a0">G</span><span style="color:#ffc857">T</span><span style="color:#5aa9ff">C</span><span style="color:#4de1a0">G</span><span style="color:#ff5d8f">A</span><span style="color:#ffc857">T</span><span style="color:#5aa9ff">C</span></div>
+<p style="font-size:19px;color:#9fb2bd;max-width:520px;margin:0 0 32px">Launch with a simple genome. As the market reaches each milestone, dormant genes switch on and the token evolves, under rules written on-chain on day one.</p>
+<div style="display:flex;gap:14px;flex-wrap:wrap">
+<a class="btn" href="#how" style="background:linear-gradient(90deg,#7df0dc,#a78bfa);color:#060b12;text-decoration:none;font-weight:600;padding:15px 28px;border-radius:999px">Launch a token</a>
+<a class="btn" href="#how" style="color:#e9f1f5;text-decoration:none;font-weight:600;padding:14px 26px;border-radius:999px;border:1px solid #2a4350">Watch a mutation</a>
+</div>
+</div>
+
+<div style="flex:1 1 440px;min-width:0;display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center">
+<div style="flex:0 1 220px;min-width:140px"><svg viewBox="0 0 240 600" width="100%" style="max-width:260px;display:block;margin:0 auto" role="img" aria-label="Decorative double helix"><line x1="147.0" y1="29.3" x2="120.0" y2="29.3" stroke="#ff5d8f" stroke-width="3" opacity="0.96"/><line x1="120.0" y1="29.3" x2="93.0" y2="29.3" stroke="#ffc857" stroke-width="3" opacity="0.96"/><circle cx="147.0" cy="29.3" r="3.6" fill="#ff5d8f" opacity="0.96"/><circle cx="93.0" cy="29.3" r="3.6" fill="#ffc857" opacity="0.96"/><line x1="195.6" y1="52.7" x2="120.0" y2="52.7" stroke="#4de1a0" stroke-width="3" opacity="0.60"/><line x1="120.0" y1="52.7" x2="44.4" y2="52.7" stroke="#5aa9ff" stroke-width="3" opacity="0.60"/><circle cx="195.6" cy="52.7" r="3.6" fill="#4de1a0" opacity="0.60"/><circle cx="44.4" cy="52.7" r="3.6" fill="#5aa9ff" opacity="0.60"/><line x1="194.2" y1="76.0" x2="120.0" y2="76.0" stroke="#ffc857" stroke-width="3" opacity="0.63"/><line x1="120.0" y1="76.0" x2="45.8" y2="76.0" stroke="#ff5d8f" stroke-width="3" opacity="0.63"/><circle cx="194.2" cy="76.0" r="3.6" fill="#ffc857" opacity="0.63"/><circle cx="45.8" cy="76.0" r="3.6" fill="#ff5d8f" opacity="0.63"/><line x1="143.7" y1="99.3" x2="120.0" y2="99.3" stroke="#5aa9ff" stroke-width="3" opacity="0.97"/><line x1="120.0" y1="99.3" x2="96.3" y2="99.3" stroke="#4de1a0" stroke-width="3" opacity="0.97"/><circle cx="143.7" cy="99.3" r="3.6" fill="#5aa9ff" opacity="0.97"/><circle cx="96.3" cy="99.3" r="3.6" fill="#4de1a0" opacity="0.97"/><line x1="77.5" y1="122.7" x2="120.0" y2="122.7" stroke="#ff5d8f" stroke-width="3" opacity="0.91"/><line x1="120.0" y1="122.7" x2="162.5" y2="122.7" stroke="#ffc857" stroke-width="3" opacity="0.91"/><circle cx="77.5" cy="122.7" r="3.6" fill="#ff5d8f" opacity="0.91"/><circle cx="162.5" cy="122.7" r="3.6" fill="#ffc857" opacity="0.91"/><line x1="39.5" y1="146.0" x2="120.0" y2="146.0" stroke="#4de1a0" stroke-width="3" opacity="0.47"/><line x1="120.0" y1="146.0" x2="200.5" y2="146.0" stroke="#5aa9ff" stroke-width="3" opacity="0.47"/><circle cx="39.5" cy="146.0" r="3.6" fill="#4de1a0" opacity="0.47"/><circle cx="200.5" cy="146.0" r="3.6" fill="#5aa9ff" opacity="0.47"/><line x1="54.7" y1="169.3" x2="120.0" y2="169.3" stroke="#ffc857" stroke-width="3" opacity="0.74"/><line x1="120.0" y1="169.3" x2="185.3" y2="169.3" stroke="#ff5d8f" stroke-width="3" opacity="0.74"/><circle cx="54.7" cy="169.3" r="3.6" fill="#ffc857" opacity="0.74"/><circle cx="185.3" cy="169.3" r="3.6" fill="#ff5d8f" opacity="0.74"/><line x1="113.1" y1="192.7" x2="120.0" y2="192.7" stroke="#5aa9ff" stroke-width="3" opacity="1.00"/><line x1="120.0" y1="192.7" x2="126.9" y2="192.7" stroke="#4de1a0" stroke-width="3" opacity="1.00"/><circle cx="113.1" cy="192.7" r="3.6" fill="#5aa9ff" opacity="1.00"/><circle cx="126.9" cy="192.7" r="3.6" fill="#4de1a0" opacity="1.00"/><line x1="176.1" y1="216.0" x2="120.0" y2="216.0" stroke="#ff5d8f" stroke-width="3" opacity="0.82"/><line x1="120.0" y1="216.0" x2="63.9" y2="216.0" stroke="#ffc857" stroke-width="3" opacity="0.82"/><circle cx="176.1" cy="216.0" r="3.6" fill="#ff5d8f" opacity="0.82"/><circle cx="63.9" cy="216.0" r="3.6" fill="#ffc857" opacity="0.82"/><line x1="202.0" y1="239.3" x2="120.0" y2="239.3" stroke="#4de1a0" stroke-width="3" opacity="0.36"/><line x1="120.0" y1="239.3" x2="38.0" y2="239.3" stroke="#5aa9ff" stroke-width="3" opacity="0.36"/><circle cx="202.0" cy="239.3" r="3.6" fill="#4de1a0" opacity="0.36"/><circle cx="38.0" cy="239.3" r="3.6" fill="#5aa9ff" opacity="0.36"/><line x1="173.6" y1="262.7" x2="120.0" y2="262.7" stroke="#ffc857" stroke-width="3" opacity="0.84"/><line x1="120.0" y1="262.7" x2="66.4" y2="262.7" stroke="#ff5d8f" stroke-width="3" opacity="0.84"/><circle cx="173.6" cy="262.7" r="3.6" fill="#ffc857" opacity="0.84"/><circle cx="66.4" cy="262.7" r="3.6" fill="#ff5d8f" opacity="0.84"/><line x1="109.7" y1="286.0" x2="120.0" y2="286.0" stroke="#5aa9ff" stroke-width="3" opacity="0.99"/><line x1="120.0" y1="286.0" x2="130.3" y2="286.0" stroke="#4de1a0" stroke-width="3" opacity="0.99"/><circle cx="109.7" cy="286.0" r="3.6" fill="#5aa9ff" opacity="0.99"/><circle cx="130.3" cy="286.0" r="3.6" fill="#4de1a0" opacity="0.99"/><line x1="52.7" y1="309.3" x2="120.0" y2="309.3" stroke="#ff5d8f" stroke-width="3" opacity="0.72"/><line x1="120.0" y1="309.3" x2="187.3" y2="309.3" stroke="#ffc857" stroke-width="3" opacity="0.72"/><circle cx="52.7" cy="309.3" r="3.6" fill="#ff5d8f" opacity="0.72"/><circle cx="187.3" cy="309.3" r="3.6" fill="#ffc857" opacity="0.72"/><line x1="40.2" y1="332.7" x2="120.0" y2="332.7" stroke="#4de1a0" stroke-width="3" opacity="0.50"/><line x1="120.0" y1="332.7" x2="199.8" y2="332.7" stroke="#5aa9ff" stroke-width="3" opacity="0.50"/><circle cx="40.2" cy="332.7" r="3.6" fill="#4de1a0" opacity="0.50"/><circle cx="199.8" cy="332.7" r="3.6" fill="#5aa9ff" opacity="0.50"/><line x1="80.5" y1="356.0" x2="120.0" y2="356.0" stroke="#ffc857" stroke-width="3" opacity="0.92"/><line x1="120.0" y1="356.0" x2="159.5" y2="356.0" stroke="#ff5d8f" stroke-width="3" opacity="0.92"/><circle cx="80.5" cy="356.0" r="3.6" fill="#ffc857" opacity="0.92"/><circle cx="159.5" cy="356.0" r="3.6" fill="#ff5d8f" opacity="0.92"/><line x1="147.0" y1="379.3" x2="120.0" y2="379.3" stroke="#5aa9ff" stroke-width="3" opacity="0.96"/><line x1="120.0" y1="379.3" x2="93.0" y2="379.3" stroke="#4de1a0" stroke-width="3" opacity="0.96"/><circle cx="147.0" cy="379.3" r="3.6" fill="#5aa9ff" opacity="0.96"/><circle cx="93.0" cy="379.3" r="3.6" fill="#4de1a0" opacity="0.96"/><line x1="195.6" y1="402.7" x2="120.0" y2="402.7" stroke="#ff5d8f" stroke-width="3" opacity="0.60"/><line x1="120.0" y1="402.7" x2="44.4" y2="402.7" stroke="#ffc857" stroke-width="3" opacity="0.60"/><circle cx="195.6" cy="402.7" r="3.6" fill="#ff5d8f" opacity="0.60"/><circle cx="44.4" cy="402.7" r="3.6" fill="#ffc857" opacity="0.60"/><line x1="194.2" y1="426.0" x2="120.0" y2="426.0" stroke="#4de1a0" stroke-width="3" opacity="0.63"/><line x1="120.0" y1="426.0" x2="45.8" y2="426.0" stroke="#5aa9ff" stroke-width="3" opacity="0.63"/><circle cx="194.2" cy="426.0" r="3.6" fill="#4de1a0" opacity="0.63"/><circle cx="45.8" cy="426.0" r="3.6" fill="#5aa9ff" opacity="0.63"/><line x1="143.7" y1="449.3" x2="120.0" y2="449.3" stroke="#ffc857" stroke-width="3" opacity="0.97"/><line x1="120.0" y1="449.3" x2="96.3" y2="449.3" stroke="#ff5d8f" stroke-width="3" opacity="0.97"/><circle cx="143.7" cy="449.3" r="3.6" fill="#ffc857" opacity="0.97"/><circle cx="96.3" cy="449.3" r="3.6" fill="#ff5d8f" opacity="0.97"/><line x1="77.5" y1="472.7" x2="120.0" y2="472.7" stroke="#5aa9ff" stroke-width="3" opacity="0.91"/><line x1="120.0" y1="472.7" x2="162.5" y2="472.7" stroke="#4de1a0" stroke-width="3" opacity="0.91"/><circle cx="77.5" cy="472.7" r="3.6" fill="#5aa9ff" opacity="0.91"/><circle cx="162.5" cy="472.7" r="3.6" fill="#4de1a0" opacity="0.91"/><line x1="39.5" y1="496.0" x2="120.0" y2="496.0" stroke="#ff5d8f" stroke-width="3" opacity="0.47"/><line x1="120.0" y1="496.0" x2="200.5" y2="496.0" stroke="#ffc857" stroke-width="3" opacity="0.47"/><circle cx="39.5" cy="496.0" r="3.6" fill="#ff5d8f" opacity="0.47"/><circle cx="200.5" cy="496.0" r="3.6" fill="#ffc857" opacity="0.47"/><line x1="54.7" y1="519.3" x2="120.0" y2="519.3" stroke="#4de1a0" stroke-width="3" opacity="0.74"/><line x1="120.0" y1="519.3" x2="185.3" y2="519.3" stroke="#5aa9ff" stroke-width="3" opacity="0.74"/><circle cx="54.7" cy="519.3" r="3.6" fill="#4de1a0" opacity="0.74"/><circle cx="185.3" cy="519.3" r="3.6" fill="#5aa9ff" opacity="0.74"/><line x1="113.1" y1="542.7" x2="120.0" y2="542.7" stroke="#ffc857" stroke-width="3" opacity="1.00"/><line x1="120.0" y1="542.7" x2="126.9" y2="542.7" stroke="#ff5d8f" stroke-width="3" opacity="1.00"/><circle cx="113.1" cy="542.7" r="3.6" fill="#ffc857" opacity="1.00"/><circle cx="126.9" cy="542.7" r="3.6" fill="#ff5d8f" opacity="1.00"/><line x1="176.1" y1="566.0" x2="120.0" y2="566.0" stroke="#5aa9ff" stroke-width="3" opacity="0.82"/><line x1="120.0" y1="566.0" x2="63.9" y2="566.0" stroke="#4de1a0" stroke-width="3" opacity="0.82"/><circle cx="176.1" cy="566.0" r="3.6" fill="#5aa9ff" opacity="0.82"/><circle cx="63.9" cy="566.0" r="3.6" fill="#4de1a0" opacity="0.82"/><path d="M120.0,20.0 L133.7,24.7 L147.0,29.3 L159.5,34.0 L170.9,38.7 L180.9,43.3 L189.2,48.0 L195.6,52.7 L199.8,57.3 L201.8,62.0 L201.6,66.7 L199.0,71.3 L194.2,76.0 L187.3,80.7 L178.6,85.3 L168.2,90.0 L156.5,94.7 L143.7,99.3 L130.3,104.0 L116.6,108.7 L103.0,113.3 L89.8,118.0 L77.5,122.7 L66.4,127.3 L56.8,132.0 L49.0,136.7 L43.1,141.3 L39.5,146.0 L38.0,150.7 L38.9,155.3 L42.0,160.0 L47.3,164.7 L54.7,169.3 L63.9,174.0 L74.6,178.7 L86.6,183.3 L99.6,188.0 L113.1,192.7 L126.9,197.3 L140.4,202.0 L153.4,206.7 L165.4,211.3 L176.1,216.0 L185.3,220.7 L192.7,225.3 L198.0,230.0 L201.1,234.7 L202.0,239.3 L200.5,244.0 L196.9,248.7 L191.0,253.3 L183.2,258.0 L173.6,262.7 L162.5,267.3 L150.2,272.0 L137.0,276.7 L123.4,281.3 L109.7,286.0 L96.3,290.7 L83.5,295.3 L71.8,300.0 L61.4,304.7 L52.7,309.3 L45.8,314.0 L41.0,318.7 L38.4,323.3 L38.2,328.0 L40.2,332.7 L44.4,337.3 L50.8,342.0 L59.1,346.7 L69.1,351.3 L80.5,356.0 L93.0,360.7 L106.3,365.3 L120.0,370.0 L133.7,374.7 L147.0,379.3 L159.5,384.0 L170.9,388.7 L180.9,393.3 L189.2,398.0 L195.6,402.7 L199.8,407.3 L201.8,412.0 L201.6,416.7 L199.0,421.3 L194.2,426.0 L187.3,430.7 L178.6,435.3 L168.2,440.0 L156.5,444.7 L143.7,449.3 L130.3,454.0 L116.6,458.7 L103.0,463.3 L89.8,468.0 L77.5,472.7 L66.4,477.3 L56.8,482.0 L49.0,486.7 L43.1,491.3 L39.5,496.0 L38.0,500.7 L38.9,505.3 L42.0,510.0 L47.3,514.7 L54.7,519.3 L63.9,524.0 L74.6,528.7 L86.6,533.3 L99.6,538.0 L113.1,542.7 L126.9,547.3 L140.4,552.0 L153.4,556.7 L165.4,561.3 L176.1,566.0 L185.3,570.7 L192.7,575.3 L198.0,580.0" fill="none" stroke="#7df0dc" stroke-width="3" stroke-linecap="round" opacity="0.9"/><path d="M120.0,20.0 L106.3,24.7 L93.0,29.3 L80.5,34.0 L69.1,38.7 L59.1,43.3 L50.8,48.0 L44.4,52.7 L40.2,57.3 L38.2,62.0 L38.4,66.7 L41.0,71.3 L45.8,76.0 L52.7,80.7 L61.4,85.3 L71.8,90.0 L83.5,94.7 L96.3,99.3 L109.7,104.0 L123.4,108.7 L137.0,113.3 L150.2,118.0 L162.5,122.7 L173.6,127.3 L183.2,132.0 L191.0,136.7 L196.9,141.3 L200.5,146.0 L202.0,150.7 L201.1,155.3 L198.0,160.0 L192.7,164.7 L185.3,169.3 L176.1,174.0 L165.4,178.7 L153.4,183.3 L140.4,188.0 L126.9,192.7 L113.1,197.3 L99.6,202.0 L86.6,206.7 L74.6,211.3 L63.9,216.0 L54.7,220.7 L47.3,225.3 L42.0,230.0 L38.9,234.7 L38.0,239.3 L39.5,244.0 L43.1,248.7 L49.0,253.3 L56.8,258.0 L66.4,262.7 L77.5,267.3 L89.8,272.0 L103.0,276.7 L116.6,281.3 L130.3,286.0 L143.7,290.7 L156.5,295.3 L168.2,300.0 L178.6,304.7 L187.3,309.3 L194.2,314.0 L199.0,318.7 L201.6,323.3 L201.8,328.0 L199.8,332.7 L195.6,337.3 L189.2,342.0 L180.9,346.7 L170.9,351.3 L159.5,356.0 L147.0,360.7 L133.7,365.3 L120.0,370.0 L106.3,374.7 L93.0,379.3 L80.5,384.0 L69.1,388.7 L59.1,393.3 L50.8,398.0 L44.4,402.7 L40.2,407.3 L38.2,412.0 L38.4,416.7 L41.0,421.3 L45.8,426.0 L52.7,430.7 L61.4,435.3 L71.8,440.0 L83.5,444.7 L96.3,449.3 L109.7,454.0 L123.4,458.7 L137.0,463.3 L150.2,468.0 L162.5,472.7 L173.6,477.3 L183.2,482.0 L191.0,486.7 L196.9,491.3 L200.5,496.0 L202.0,500.7 L201.1,505.3 L198.0,510.0 L192.7,514.7 L185.3,519.3 L176.1,524.0 L165.4,528.7 L153.4,533.3 L140.4,538.0 L126.9,542.7 L113.1,547.3 L99.6,552.0 L86.6,556.7 L74.6,561.3 L63.9,566.0 L54.7,570.7 L47.3,575.3 L42.0,580.0" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" opacity="0.9"/></svg></div>
+<div style="flex:1 1 250px;min-width:0;background:#0b1520cc;border:1px solid #1f3a44;border-radius:22px;padding:24px;box-sizing:border-box">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#9fb2bd">Sample specimen</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#060b12;background:#7df0dc;border-radius:999px;padding:3px 12px">Gen {{curStage}} / 5</div>
+</div>
+<div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:32px;margin:14px 0 2px">$SPORE</div>
+<div style="color:#9fb2bd;font-size:14px">Market cap <span style="color:#e9f1f5;font-family:'JetBrains Mono',monospace">{{capLabel}}</span> (illustrative)</div>
+<div style="margin:20px 0 8px;height:10px;background:#060b12;border-radius:999px;overflow:hidden;border:1px solid #1f3a44"><div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#4de1a0,#5aa9ff,#a78bfa);width:{{pct}}"></div></div>
+<div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9fb2bd;gap:8px"><span>{{prevLabel}}</span><span>{{pct}}</span><span>{{nextLabel}}</span></div>
+<div style="margin-top:18px;padding:14px;border-radius:14px;background:#060b12;border:1px dashed #2a4350">
+<div style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#ff8fb0;font-family:'JetBrains Mono',monospace">Next gene to express</div>
+<div style="font-weight:600;margin-top:4px">{{nextUnlock}}</div>
+<div style="color:#9fb2bd;font-size:13px;margin-top:2px">Level must hold for a set time first.</div>
+</div>
+</div>
+</div>
+</header>
+
+<section id="how" style="padding:16px 0 72px">
+<h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:44px;letter-spacing:-0.02em;margin:0 0 10px">Five genes. One token.</h2>
+<p style="color:#9fb2bd;max-width:620px;margin:0 0 32px">Every token starts with its core genes active and the rest dormant. Pick a gene to see what it does when expressed. Thresholds shown are illustrative examples, not promises of price appreciation.</p>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+<button type="button" onClick="{{ s.pick }}" style="flex:1 1 170px;text-align:left;cursor:pointer;font:inherit;border-radius:16px;padding:16px 18px;color:#e9f1f5;background:{{s.bg}};border:1px solid {{s.border}}">
+<div style="display:flex;align-items:center;gap:0;margin-bottom:12px;opacity:{{s.op}}"><span style="width:14px;height:14px;border-radius:50%;background:{{s.c1}};display:block"></span><span style="width:22px;height:3px;background:linear-gradient(90deg,{{s.c1}},{{s.c2}});display:block"></span><span style="width:14px;height:14px;border-radius:50%;background:{{s.c2}};display:block"></span></div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{{s.tagColor}}">{{s.cap}} - {{s.state}}</div>
+<div style="font-weight:600;margin-top:4px">{{s.title}}</div>
+</button>
+</sc-for>
+</div>
+
+<div style="background:#0b1520;border:1px solid #1f3a44;border-radius:24px;padding:32px;display:flex;gap:32px;flex-wrap:wrap;align-items:center">
+<div style="flex:1 1 360px;min-width:0">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#7df0dc">Gene {{selNo}} - expressed at {{sel.cap}}</div>
+<h3 style="font-family:'Space Grotesk',sans-serif;font-size:30px;margin:8px 0 10px">{{sel.unlock}}</h3>
+<p style="color:#9fb2bd;margin:0">{{sel.desc}}</p>
+</div>
+<div style="flex:1 1 260px;min-width:0;border-left:1px solid #1f3a44;padding-left:32px">
+<div style="font-size:13px;color:#9fb2bd;font-family:'JetBrains Mono',monospace;margin-bottom:6px">Who can express it</div>
+<div style="font-weight:600;margin-bottom:14px">Anyone, once the condition holds</div>
+<div style="font-size:13px;color:#9fb2bd;font-family:'JetBrains Mono',monospace;margin-bottom:6px">What it can change</div>
+<div style="font-weight:600">Only what the genome allowed at launch</div>
+</div>
+</div>
+</section>
+
+<section id="rules" style="padding:0 0 72px">
+<h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:44px;letter-spacing:-0.02em;margin:0 0 32px">Mutation you can verify</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<div style="background:#0b1520;border:1px solid #1f3a44;border-radius:20px;padding:26px">
+<div style="font-family:'JetBrains Mono',monospace;color:#ff5d8f;font-size:13px">A - T</div>
+<h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;margin:10px 0 8px">Genome locked at launch</h3>
+<p style="color:#9fb2bd;margin:0;font-size:15px">Thresholds and changes are written to a state account when the token launches. After that, nobody can edit them.</p>
+</div>
+<div style="background:#0b1520;border:1px solid #1f3a44;border-radius:20px;padding:26px">
+<div style="font-family:'JetBrains Mono',monospace;color:#4de1a0;font-size:13px">G - C</div>
+<h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;margin:10px 0 8px">Permissionless expression</h3>
+<p style="color:#9fb2bd;margin:0;font-size:15px">When the level has held long enough, anyone can run the unlock. No team approval, no waiting on an admin.</p>
+</div>
+<div style="background:#0b1520;border:1px solid #1f3a44;border-radius:20px;padding:26px">
+<div style="font-family:'JetBrains Mono',monospace;color:#5aa9ff;font-size:13px">C - G</div>
+<h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;margin:10px 0 8px">Resistant to tampering</h3>
+<p style="color:#9fb2bd;margin:0;font-size:15px">Milestones read a time-averaged price from a pool with minimum liquidity, so a brief pump cannot trigger a mutation.</p>
+</div>
+</div>
+</section>
+
+<section id="mvp" style="padding:0 0 80px">
+<h2 style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:44px;letter-spacing:-0.02em;margin:0 0 10px">Starting small</h2>
+<p style="color:#9fb2bd;max-width:600px;margin:0 0 28px">The first release ships three genes and a public progress tracker for every token.</p>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div style="flex:1 1 300px;background:#0b1520;border:1px solid #7df0dc;border-radius:20px;padding:26px;min-width:0">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#7df0dc">Generation 1</div>
+<ul style="margin:14px 0 0;padding-left:20px;color:#e9f1f5;display:flex;flex-direction:column;gap:8px">
+<li>Three genes per token</li>
+<li>Locked genome and milestone registry</li>
+<li>Public progress tracker for each token</li>
+</ul>
+</div>
+<div style="flex:1 1 300px;background:#0b1520;border:1px solid #1f3a44;border-radius:20px;padding:26px;min-width:0">
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9fb2bd">Future generations</div>
+<ul style="margin:14px 0 0;padding-left:20px;color:#9fb2bd;display:flex;flex-direction:column;gap:8px">
+<li>Reward mechanism</li>
+<li>Governance module</li>
+<li>Ecosystem features</li>
+</ul>
+</div>
+</div>
+</section>
+
+</div>
+<footer style="border-top:1px solid #1f3a44;padding:28px 32px 44px;text-align:center;color:#9fb2bd;font-size:13px;max-width:1200px;margin:0 auto;box-sizing:border-box">
+Mutant is a working name. Milestone values are illustrative examples, not promises of price appreciation. Nothing here is investment advice.
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":2300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { picked: 1 }; }
+  renderVals() {
+    const defs = [
+      { cap: '$25K', n: 25000, title: 'Community event', unlock: 'First community event', desc: 'An on-chain event marker opens and shows on the tracker, giving holders the first shared moment.' },
+      { cap: '$100K', n: 100000, title: 'New identity', unlock: 'New visual identity', desc: 'The token image and name card switch to the version committed at launch.' },
+      { cap: '$250K', n: 250000, title: 'Rewards', unlock: 'Reward mechanism', desc: 'A reward pool opens for holders, funded by a share of fees set at launch.' },
+      { cap: '$500K', n: 500000, title: 'Governance', unlock: 'Governance module', desc: 'Holders can vote on a limited set of options that were fixed when the token launched.' },
+      { cap: '$1M', n: 1000000, title: 'Ecosystem', unlock: 'New ecosystem feature', desc: 'A final gene switches on, chosen and locked at launch like the rest.' }
+    ];
+    const pairs = [['#ff5d8f', '#ffc857'], ['#4de1a0', '#5aa9ff'], ['#ffc857', '#ff5d8f'], ['#5aa9ff', '#4de1a0'], ['#ff5d8f', '#4de1a0']];
+    const sampleCap = 142000;
+    let cur = 0; defs.forEach((d, i) => { if (sampleCap >= d.n) cur = i + 1; });
+    const lo = cur > 0 ? defs[cur - 1].n : 0, hi = defs[Math.min(cur, 4)].n;
+    const pct = Math.round(((sampleCap - lo) / (hi - lo)) * 100);
+    const stages = defs.map((d, i) => {
+      const on = this.state.picked === i, expressed = i < cur;
+      return { cap: d.cap, title: d.title, c1: pairs[i][0], c2: pairs[i][1], op: expressed ? '1' : '0.35', state: expressed ? 'expressed' : 'dormant',
+        bg: on ? '#10243a' : '#0b1520', border: on ? '#7df0dc' : '#1f3a44', tagColor: on ? '#7df0dc' : '#9fb2bd', pick: () => this.setState({ picked: i }) };
+    });
+    return {
+      stages, sel: defs[this.state.picked], selNo: this.state.picked + 1,
+      curStage: cur, capLabel: '$142K', pct: pct + '%',
+      prevLabel: cur > 0 ? defs[cur - 1].cap : '$0', nextLabel: defs[Math.min(cur, 4)].cap,
+      nextUnlock: defs[Math.min(cur, 4)].unlock
+    };
+  }
+}
+</script>
+</body>
+</html>
