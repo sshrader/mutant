@@ -16,6 +16,11 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
   await t('a dark price feed delays evolution but does not skip the rule', () => {
     const honest = run('honest').progress().events[0].t, gap = run('gap').progress().events[0].t; assert(gap > honest);
   });
+  await t('the fast path evolves through every stage much sooner than the test path', () => {
+    const fast = createCrank({ id: 'f', pathDef: E.loadPaths().find((p) => p.id === 'devnet-fast'), source: mockSource('honest'), store: memoryStore() });
+    for (let s = 0; s <= 3000; s += 15) fast.tick(s);
+    assert.strictEqual(fast.progress().stage, 3); assert(fast.progress().events[2].t < run('honest').progress().events[2].t);
+  });
   await t('a crash after a stage does not undo it', () => assert.strictEqual(run('crash').progress().stage, 1));
   await t('old samples are pruned so the file stays small', () => { const c = run('honest'); assert(c.data.samples.length <= 25, 'kept ' + c.data.samples.length); });
   await t('an erroring source is recorded and does not crash or add samples', () => {

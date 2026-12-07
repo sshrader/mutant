@@ -30,7 +30,8 @@
 <div class="lrow"><input id="desc" placeholder="Description (optional)" size="34" maxlength="500" aria-label="Description"></div>
 <div class="lrow"><label class="lmut">Image (optional, PNG/JPG/GIF/WEBP, 3 MB max) <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label></div>
 <div class="lrow"><label class="lmut">Raise (SOL) <input id="raise" value="3" size="3"></label><label class="lmut">First buy (SOL) <input id="buy" value="0.1" size="4"></label></div>
-<div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). The test path is <b>devnet-test</b>: stages at 2 / 5 / 10 SOL, each held 5 minutes.</div>
+<div class="lrow"><label class="lmut">Evolution path <select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label></div>
+<div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div>
 <div class="lrow"><button type="button" class="btn" id="go" disabled>Launch</button></div></div></div>
 <div id="coin" class="lmut" style="margin-top:18px">Nothing launched from this browser yet.</div>
 <pre id="log" class="llog">Ready.</pre></section>

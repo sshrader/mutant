@@ -44,7 +44,7 @@ async function go(){
     if(!mr.ok)throw new Error(meta.error||'Could not save the coin details');
     var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:+$('raise').value,buySol:+$('buy').value},step);
     say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
-    coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim()};ls('mutant.coin',JSON.stringify(coin));
+    coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim(),pathId:$('pathsel').value};ls('mutant.coin',JSON.stringify(coin));
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
     say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
   }catch(e){say('ERROR '+(e&&e.message||e))}
@@ -56,7 +56,7 @@ async function drawCoin(){
   el.innerHTML='<div class="box hud lbox"><b>'+esc(coin.name)+' ($'+esc(coin.symbol)+')</b><div class="mono2 lmut">'+esc(coin.mint)+'</div><div class="stage">'+bars+'</div>'+
    (p&&p.state?'Stage <b>'+NAMES[st]+'</b> · cap '+(last?last.cap.toFixed(3):'?')+' SOL · liquidity '+(last?last.liquidity.toFixed(2):'?')+' SOL<br><span class="'+(p.lastError?'bad':'lmut')+'">'+esc(p.lastError||p.lastReason)+'</span>':'<span class="lmut">waiting for the first reading…</span>')+
    '<div class="lrow"><input id="bs" value="0.5" size="4" aria-label="SOL to buy"><button type="button" id="bb">Buy SOL of it</button><a class="lmut" target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+esc(coin.mint)+'?cluster=devnet">explorer</a></div>'+
-   '<div class="lmut">Buy to push the market cap past 2 SOL and keep it there for 5 minutes to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet).</div></div>';
+   '<div class="lmut">Buy to push the market cap past 2 SOL and keep it there for the hold time (60 s fast, 5 min test) to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet).</div></div>';
   $('bb').onclick=async function(){if(!addr){say('Connect your wallet first');return}this.disabled=true;try{var s=await L.buyMore({wallet:wallet,user:addr,platform:plat(),mint:coin.mint,sol:+$('bs').value},step);say('bought '+s.join(' '))}catch(e){say('ERROR buy: '+(e&&e.message||e))}drawWallet();drawCoin()};
 }
 function loadCoins(){

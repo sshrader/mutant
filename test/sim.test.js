@@ -66,7 +66,7 @@ const steady = (cap, from, to, step, liquidity) => { const a = []; for (let x = 
     E.loadPaths().forEach((p) => { assert(p.id && p.name && p.summary && ['USD', 'SOL'].includes(p.unit), p.id); p.stages.forEach((s) => assert(s.name && s.tagline && s.unlock && s.unlock.title && s.unlock.desc, p.id + ' ' + s.name)); });
   });
   await t('the devnet path uses SOL units, small thresholds and short windows', () => {
-    const d = E.loadPaths().find((p) => p.id === 'devnet-test'); assert.strictEqual(d.unit, 'SOL'); assert.strictEqual(d.network, 'devnet'); assert(d.holdSeconds <= 600); assert(d.stages[d.stages.length - 1].threshold <= 20);
+    for (const d of E.loadPaths().filter((p) => p.network === 'devnet')) { assert.strictEqual(d.unit, 'SOL'); assert.strictEqual(d.network, 'devnet'); assert(d.holdSeconds <= 600); assert(d.stages[d.stages.length - 1].threshold <= 20); }
   });
   await t('a branch can be chosen once, only at a branch stage, with a valid option', () => {
     const f = E.loadPaths().find((p) => p.id === 'fork'), g = E.genomeFromPath(f);
