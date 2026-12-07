@@ -85,3 +85,5 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .coingrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .coin{display:block;padding:16px;text-decoration:none;color:var(--txt)}.coin:hover{border-color:var(--g)}.coin b{font:700 16px var(--head)}
 #coins .stage{display:flex;gap:6px;margin:10px 0}#coins .stage i{flex:1;height:6px;border-radius:3px;background:#16132b}#coins .stage i.on{background:linear-gradient(90deg,var(--g),var(--v))}
+#launch .lrow button.btn{background:linear-gradient(90deg,var(--g),var(--v));color:#05040b;border:0}
+#launch .lrow button.btn:disabled{opacity:.55;filter:saturate(.6)}
