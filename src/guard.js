@@ -4,6 +4,7 @@ import { ComputeBudgetProgram, PublicKey, SystemProgram } from '@solana/web3.js'
 import { ASSOCIATED_TOKEN_PROGRAM_ID, NATIVE_MINT, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token';
 
 export const MAX_BATCH = 3;
+const RENT_SLACK = 10_000_000n; // 0.01 SOL, for the rent of a wrapped SOL account a buy opens
 
 export async function checkLaunchTx(conn, tx, { user, mint, program, platform, lamports, first }) {
   const msg = tx.message;
@@ -22,25 +23,37 @@ export function inspect(msg, keys, { user, mint, program, platform, lamports, fi
   if (!signers[0].equals(user)) refuse('your wallet is not the fee payer.');
   if (signers.some((k) => !k.equals(user) && !k.equals(mint))) refuse('an unexpected extra signer.');
   const wsol = getAssociatedTokenAddressSync(NATIVE_MINT, user);
+  const mine = [wsol]; // wrapped SOL accounts that belong to this wallet: its own wrapped SOL account, plus any this transaction creates
+  const isMine = (k) => mine.some((m) => m.equals(k));
+  const isToken = (k) => k.equals(TOKEN_PROGRAM_ID) || k.equals(TOKEN_2022_PROGRAM_ID);
   let launches = 0, spent = 0n;
+  const why = (ix, accts, data) => ' (program ' + ix + ', type ' + (data.length >= 4 ? new DataView(data.buffer, data.byteOffset).getUint32(0, true) : data[0]) + ', accounts ' + accts.slice(0, 3).map((k) => k.toBase58().slice(0, 6)).join('/') + ')';
   for (const ix of msg.compiledInstructions) {
     const id = keys.get(ix.programIdIndex), accts = ix.accountKeyIndexes.map((i) => keys.get(i)), data = Uint8Array.from(ix.data);
     if (id.equals(ComputeBudgetProgram.programId) || id.equals(ASSOCIATED_TOKEN_PROGRAM_ID)) continue;
     if (id.equals(SystemProgram.programId)) {
-      // Only a plain transfer (instruction 2) from this wallet into its own wrapped SOL account.
-      const view = new DataView(data.buffer);
-      if (data.length !== 12 || view.getUint32(0, true) !== 2 || !accts[0].equals(user) || !accts[1].equals(wsol)) refuse('an unexpected SOL transfer.');
-      spent += view.getBigUint64(4, true);
-    } else if (id.equals(TOKEN_PROGRAM_ID) || id.equals(TOKEN_2022_PROGRAM_ID)) {
-      // 17 = SyncNative. 9 = CloseAccount, allowed only to unwrap this wallet's own wrapped SOL back to this wallet (a sell pays out as wrapped SOL).
-      const unwrap = data[0] === 9 && data.length === 1 && accts[0].equals(wsol) && accts[1].equals(user) && accts[2].equals(user);
-      if (data[0] !== 17 && !unwrap) refuse('an unexpected token instruction.');
+      // SOL may only leave this wallet to fund its own wrapped SOL account: a plain transfer (2) into it, or creating a new token account
+      // (0 create, 3 create with seed) that the token program owns. Everything counts toward the SOL limit below.
+      const view = new DataView(data.buffer, data.byteOffset), type = view.getUint32(0, true);
+      if (!accts[0].equals(user)) refuse('an unexpected SOL source' + why('system', accts, data) + '.');
+      if (type === 2 && data.length === 12 && isMine(accts[1])) spent += view.getBigUint64(4, true);
+      else if (type === 0 && data.length === 52 && isToken(new PublicKey(data.slice(20, 52)))) { spent += view.getBigUint64(4, true); mine.push(accts[1]); }
+      else if (type === 3) {
+        const seedLen = Number(view.getBigUint64(36, true)), at = 44 + seedLen;
+        if (data.length !== at + 48 || !isToken(new PublicKey(data.slice(at + 16, at + 48)))) refuse('an unexpected SOL transfer' + why('system', accts, data) + '.');
+        spent += view.getBigUint64(at, true); mine.push(accts[1]);
+      } else refuse('an unexpected SOL transfer' + why('system', accts, data) + '.');
+    } else if (isToken(id)) {
+      // 1, 16 and 18 set up a wrapped SOL account, 17 = SyncNative, 9 = CloseAccount: only to unwrap this wallet's own wrapped SOL back to this wallet.
+      const t = data[0], setup = (t === 1 || t === 16 || t === 18) && accts.length >= 1 && isMine(accts[0]);
+      const unwrap = t === 9 && data.length === 1 && isMine(accts[0]) && accts[1].equals(user) && accts[2].equals(user);
+      if (t !== 17 && !setup && !unwrap) refuse('an unexpected token instruction' + why('token', accts, data) + '.');
     } else if (id.equals(program)) {
       if (!accts.some((k) => k.equals(platform))) refuse('the launch does not use this platform.');
       if (!accts.some((k) => k.equals(mint))) refuse('the launch is for a different coin.');
       launches++;
     } else refuse('an unknown program (' + new PublicKey(id).toBase58() + ').');
   }
-  if (spent > BigInt(lamports.toString())) refuse('it moves more SOL than your first buy.');
+  if (spent > BigInt(lamports.toString()) + RENT_SLACK) refuse('it moves more SOL than your buy (' + spent + ' lamports, limit ' + (BigInt(lamports.toString()) + RENT_SLACK) + ').');
   if (first && !launches) refuse('there is no launch instruction.');
 }
