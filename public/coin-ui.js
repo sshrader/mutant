@@ -138,11 +138,13 @@
       }
       if (plan.funder !== addr) throw new Error('Connect the wallet you signed in with (' + plan.funder.slice(0, 4) + '…' + plan.funder.slice(-4) + ').');
       var todo = plan.batches.filter(function (b) { return !b.sig; });
+      if (resumeId && todo.length && !confirm('The chain shows no earlier payment for ' + todo.length + ' batch' + (todo.length === 1 ? '' : 'es') + ' of this drop. Check your wallet history for a payment you already sent. Send ' + (todo.length === 1 ? 'it' : 'them') + ' now?')) { say('Finish cancelled'); dropBusy = false; refreshComm(true); return; }
+      if (resumeId && !todo.length) say('Found your earlier payment and recorded it. Nothing more to send.');
       for (var i = 0; i < todo.length; i++) {
         var b = todo[i], sig = await L.dropSol({ wallet: wallet, user: addr, transfers: b.transfers, label: 'Drop batch ' + (b.index + 1) + ' of ' + plan.batches.length }, step);
         for (var n = 0; ; n++) {
           try { await api('POST', '/api/drop/' + mint + '/record', { id: plan.id, batch: b.index, signature: sig }); break; }
-          catch (e) { if (n >= 5) throw new Error('Paid on chain (' + sig + ') but could not record it: ' + e.message + '. Do not pay this batch again.'); await wait(2500); }
+          catch (e) { if (n >= 5) throw new Error('Paid on chain (' + sig + ') but could not record it: ' + e.message + ' Press Finish on the drop: it checks the chain first and will not pay this batch again.'); await wait(2500); }
         }
       }
       say('Drop paid');

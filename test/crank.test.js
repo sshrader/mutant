@@ -184,7 +184,17 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const list = await call('GET', '/api/drop/' + M, null, tok); assert.strictEqual(list.b.pool.funded, true); assert.strictEqual(list.b.drops[0].paid, 1); assert.strictEqual(list.b.drops[0].mine, true); assert(!JSON.stringify(list.b).includes(A1.owner), 'full addresses stay off the public list');
     const plan2 = await call('POST', '/api/drop/' + M + '/plan', { lamports: 100000000 }, tok); txs[sigOf(6)] = tx(me.owner, plan2.b.batches[0].transfers);
     const reuse = await call('POST', '/api/drop/' + M + '/record', { id: plan2.b.id, batch: 0, signature: sigOf(6) }, tok); assert.strictEqual(reuse.s, 400, 'one transaction cannot pay two drops');
-    server.close(); delete process.env.DATA_DIR; delete server.holdingFn; delete server.txFn;
+    // A wallet may add its own instructions; a landed but unrecorded payment is found again and never paid twice.
+    const pr = { programId: 'ComputeBudget111111111111111111111111111111' }, lh = { programId: 'L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95' }, evil = { programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' };
+    const plan3 = await call('POST', '/api/drop/' + M + '/plan', { lamports: 100000000 }, tok), t3 = plan3.b.batches[0].transfers, base = tx(me.owner, t3);
+    txs[sigOf(7)] = JSON.parse(JSON.stringify(base)); txs[sigOf(7)].transaction.message.instructions.unshift(pr); txs[sigOf(7)].transaction.message.instructions.push(lh);
+    txs[sigOf(8)] = JSON.parse(JSON.stringify(base)); txs[sigOf(8)].transaction.message.instructions.push(evil);
+    const rec3 = (sig) => call('POST', '/api/drop/' + M + '/record', { id: plan3.b.id, batch: 0, signature: sig }, tok);
+    const bad = await rec3(sigOf(8)); assert.strictEqual(bad.s, 400); assert(/another program/.test(bad.b.error), 'a foreign instruction is refused and named');
+    server.recentFn = async () => { throw new Error('rpc down'); }; assert.strictEqual((await call('POST', '/api/drop/' + M + '/record', { id: plan3.b.id, resume: true }, tok)).s, 502, 'if the chain cannot be checked, nothing is offered to send');
+    server.recentFn = async () => [{ sig: sigOf(8), tx: txs[sigOf(8)] }, { sig: sigOf(7), tx: txs[sigOf(7)] }];
+    const resumed = await call('POST', '/api/drop/' + M + '/record', { id: plan3.b.id, resume: true }, tok); assert.strictEqual(resumed.b.batches[0].sig, sigOf(7), 'the earlier payment is matched, so nothing is left to send');
+    server.close(); delete process.env.DATA_DIR; delete server.holdingFn; delete server.txFn; delete server.recentFn;
   });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
