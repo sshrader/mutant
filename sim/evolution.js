@@ -61,3 +61,24 @@ function vested(genome, state) {
 }
 
 module.exports = { createGenome, newState, canExpress, express, vested, windowStats };
+
+// ---- evolution paths (public/paths/*.json) ----
+const fs = require('fs'), path = require('path');
+const PATH_DIR = path.join(__dirname, '..', 'public', 'paths');
+function loadPaths() {
+  const ids = JSON.parse(fs.readFileSync(path.join(PATH_DIR, 'index.json'), 'utf8')).paths;
+  return ids.map((id) => JSON.parse(fs.readFileSync(path.join(PATH_DIR, id + '.json'), 'utf8')));
+}
+// Turn a path file into a genome (creator allocation is expressed as a fraction: 1 = all of it).
+function genomeFromPath(p) {
+  return createGenome({ stages: p.stages, holdSeconds: p.holdSeconds, minLiquidity: p.minLiquidity, maxGapSeconds: p.maxGapSeconds, minFractionAbove: p.minFractionAbove, creatorAllocation: 1, tranches: p.creatorTranches });
+}
+// At a branch stage the token takes one option, once. Returns a new state or throws.
+function choose(genome, state, option) {
+  const st = genome.stages[state.stage];
+  if (!st.branch) throw new Error('this stage has no branch');
+  if ((state.choices || {})[state.stage]) throw new Error('branch already chosen');
+  if (!st.branch.options.some((o) => o.id === option)) throw new Error('unknown option');
+  return Object.assign({}, state, { choices: Object.assign({}, state.choices, { [state.stage]: option }) });
+}
+Object.assign(module.exports, { loadPaths, genomeFromPath, choose });

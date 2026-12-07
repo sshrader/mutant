@@ -1,0 +1,49 @@
+{
+  "id": "hardened-3",
+  "name": "Hardened",
+  "summary": "Three forms, identity and events only: no rewards, no governance, no money mechanics. The legally conservative MVP.",
+  "unit": "USD",
+  "network": "mainnet",
+  "sampleCap": 142000,
+  "holdSeconds": 7200,
+  "minLiquidity": 10000,
+  "maxGapSeconds": 600,
+  "minFractionAbove": 0.95,
+  "creatorTranches": [
+    0.2,
+    0.4,
+    0.4
+  ],
+  "stages": [
+    {
+      "name": "Base",
+      "threshold": 0,
+      "tagline": "A new token is born.",
+      "unlock": {
+        "type": "launch",
+        "title": "Core token launched",
+        "desc": "Launches with the roadmap committed on-chain."
+      }
+    },
+    {
+      "name": "Mutation I",
+      "threshold": 25000,
+      "tagline": "DNA unlocked. New powers emerge.",
+      "unlock": {
+        "type": "event",
+        "title": "First community event",
+        "desc": "An on-chain event marker opens and shows on the tracker."
+      }
+    },
+    {
+      "name": "Mutation II",
+      "threshold": 100000,
+      "tagline": "Evolution accelerates.",
+      "unlock": {
+        "type": "identity",
+        "title": "New visual identity",
+        "desc": "The token image and name card switch to the version committed at launch."
+      }
+    }
+  ]
+}

@@ -35,23 +35,46 @@
     if (n >= 4) o += '<polygon points="84,76 88,54 98,66 110,46 122,66 132,54 136,76" fill="' + GOLD + '" stroke="#fff3c4"/><rect x="84" y="74" width="52" height="6" fill="#e0a92a"/><circle cx="110" cy="62" r="3" fill="#ff5d8f"/><circle cx="94" cy="68" r="2.4" fill="' + G + '"/><circle cx="126" cy="68" r="2.4" fill="' + V + '"/>';
     return o + '</g></svg>';
   }
-  var cur = 0; STAGES.forEach(function (st, i) { if (SAMPLE_CAP >= st.n) cur = i; });
-  var nx = Math.min(cur + 1, 4), lo = STAGES[cur].n, pct = cur === 4 ? 100 : Math.round((SAMPLE_CAP - lo) / (STAGES[nx].n - lo) * 100);
-  $('hero').innerHTML = creature(cur);
-  $('gen').textContent = 'Stage ' + (cur + 1) + ' / 5'; $('prev').textContent = STAGES[cur].cap === 'Launch' ? '$0' : STAGES[cur].cap; $('nextcap').textContent = STAGES[nx].cap;
-  $('pct').textContent = pct + '%'; $('nextgene').textContent = STAGES[nx].name + ': ' + STAGES[nx].unlock;
-  requestAnimationFrame(function () { $('fill').style.width = pct + '%'; });
+  var PATHS = [], curPath = null, cur = 0;
+  function money(p, n) { if (p.unit === 'SOL') return n + ' SOL'; return n >= 1e6 ? '$' + (n / 1e6) + 'M' : n >= 1e3 ? '$' + (n / 1e3) + 'K' : '$' + n; }
+  function fromPath(p) {
+    return p.stages.map(function (st, i) {
+      var nx = p.stages[i + 1], b = st.branch ? ' Branch: ' + st.branch.options.map(function (o) { return o.name; }).join(' or ') + '.' : '';
+      return { name: st.name, n: st.threshold, cap: i === 0 ? 'Launch' : money(p, st.threshold), range: i === 0 ? '0 - ' + money(p, nx.threshold) + ' MC' : (nx ? money(p, st.threshold) + ' - ' + money(p, nx.threshold) : money(p, st.threshold) + '+') + ' MC',
+        tag: st.tagline, unlock: st.unlock.title, desc: st.unlock.desc + b, form: Math.round(i * 4 / Math.max(1, p.stages.length - 1)) };
+    });
+  }
+  function apply() {
+    var p = curPath, cap = p ? p.sampleCap : SAMPLE_CAP, last = STAGES.length - 1;
+    cur = 0; STAGES.forEach(function (st, i) { if (cap >= st.n) cur = i; });
+    var nx = Math.min(cur + 1, last), lo = STAGES[cur].n, pct = cur === last ? 100 : Math.round((cap - lo) / (STAGES[nx].n - lo) * 100);
+    $('hero').innerHTML = creature(STAGES[cur].form == null ? cur : STAGES[cur].form);
+    $('gen').textContent = 'Stage ' + (cur + 1) + ' / ' + STAGES.length; $('prev').textContent = cur === 0 ? '0' : STAGES[cur].cap; $('nextcap').textContent = STAGES[nx].cap; $('capnow').textContent = p ? money(p, cap) : '$142K';
+    $('pct').textContent = pct + '%'; $('nextgene').textContent = STAGES[nx].name + ': ' + STAGES[nx].unlock;
+    $('fill').style.width = '0'; requestAnimationFrame(function () { $('fill').style.width = pct + '%'; });
+    if (picked > last) picked = Math.min(cur, last); render();
+  }
+  function renderPaths() {
+    var box = $('paths'); box.textContent = '';
+    PATHS.forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pill2'; b.setAttribute('aria-pressed', p === curPath ? 'true' : 'false'); b.textContent = p.name + (p.network === 'devnet' ? ' (devnet)' : '');
+      b.onclick = function () { curPath = p; STAGES = fromPath(p); picked = Math.min(picked, STAGES.length - 1); $('psum').textContent = p.summary; renderPaths(); apply(); }; box.appendChild(b);
+    });
+  }
   function render() {
-    var box = $('stages'); box.textContent = '';
+    var box = $('stages'); box.textContent = ''; box.style.gridTemplateColumns = window.innerWidth > 1000 ? 'repeat(' + STAGES.length + ',minmax(0,1fr))' : '';
     STAGES.forEach(function (st, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'stage' + (i <= cur ? '' : ' dormant'); b.setAttribute('aria-pressed', i === picked ? 'true' : 'false');
-      b.innerHTML = creature(i) + '<div class="slab"><b></b><em></em><span></span></div>';
+      b.innerHTML = creature(st.form == null ? i : st.form) + '<div class="slab"><b></b><em></em><span></span></div>';
       b.querySelector('b').textContent = 'Stage ' + (i + 1) + ': ' + st.name; b.querySelector('em').textContent = st.range; b.querySelector('span').textContent = st.tag;
       b.onclick = function () { picked = i; render(); }; box.appendChild(b);
     });
     var s = STAGES[picked]; $('dno').textContent = 'Stage ' + (picked + 1) + ' - ' + (picked <= cur ? 'expressed' : 'dormant') + (s.n ? ' - reached at ' + s.cap : ' - at launch'); $('dtitle').textContent = s.unlock; $('ddesc').textContent = s.desc;
   }
-  render();
+  apply();
+  fetch('/paths/index.json').then(function (r) { return r.json(); }).then(function (ix) {
+    return Promise.all(ix.paths.map(function (id) { return fetch('/paths/' + id + '.json').then(function (r) { return r.json(); }); }));
+  }).then(function (ps) { PATHS = ps; curPath = ps[0]; STAGES = fromPath(curPath); $('psum').textContent = curPath.summary; renderPaths(); apply(); }).catch(function () { $('paths').hidden = true; });
   // sidebar: highlight the section in view
   (function () {
     var links = {}, ids = ['top', 'how', 'works', 'rules', 'mvp'];

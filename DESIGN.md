@@ -51,6 +51,25 @@ A stage can be expressed (by anyone) only if all hold:
 4. Price samples cover the window with no gap larger than the maximum.
 Finding from the simulator: a plain time-weighted average is not enough. A 10-minute pump to a huge market cap near the end of the window drags the average over the threshold, so the rule uses time-above-threshold instead.
 
+## Evolution paths (`public/paths/*.json`)
+A path is a ready-made genome: stages, thresholds, hold window, minimum liquidity, sample-gap limit, and creator vesting tranches. The site previews them; `sim/` validates them (`npm test`) and `npm run simulate -- <id>` prints a simulated climb.
+| Path | Stages | Notes |
+|---|---|---|
+| `classic-5` | 5 forms, $25K / $100K / $500K / $1M | Full roadmap. Reward and governance stages are flagged `needsLegalReview`. |
+| `fork` | 4 forms, branch at Mutation II | Two options (Crystal or Venom), chosen once by a metric fixed at launch. |
+| `hardened-3` | 3 forms, $25K / $100K | Identity and events only, longer hold window (2h) and 95% time-above rule, higher liquidity floor. No money mechanics. |
+| `devnet-test` | 4 forms, 2 / 5 / 10 SOL | SOL units, 5-minute window, 2-minute max gap: every stage reachable with free devnet SOL. |
+
+Path files are definitions only. Nothing launches from them yet.
+
+## Devnet test launch (what is still needed)
+Done: path definitions, rules simulator, site preview.
+Still needed before a real devnet launch:
+1. **Launcher:** port QPAD's LaunchLab launcher (wallet-signed, Phantom) into Mutant, set to devnet and a small raise target, `migrateType: 'cpmm'`.
+2. **Price reading:** decide how stage checks read price before graduation (curve state plus our own samples) and after (pool observation account).
+3. **Evolution program:** on-chain `express`, state account, milestone vesting. Until it exists, a devnet test can launch a token and exercise the price reading, but stages are tracked off-chain (a small crank script using the same rules as `sim/`).
+4. **Crank script:** samples price every minute, evaluates the `devnet-test` rules, and writes progress to the site. This lets us run scenarios (b) to (d) in the testing plan without the on-chain program.
+
 ## Testing plan
 - **Level 0, done: rules simulator** (`sim/evolution.js`, `npm test`). 12 tests: normal climb, brief pump, short vs long dip, thin liquidity, sparse samples, ordering, irreversibility, final stage, vesting, bad genomes. It models the rules only, not the chain.
 - **Level 1: program unit tests** once the on-chain program exists (state layout, `express` checks, vesting release). Needs a Rust toolchain with network access.

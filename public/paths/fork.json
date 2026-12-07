@@ -1,0 +1,77 @@
+{
+  "id": "fork",
+  "name": "Fork",
+  "summary": "Four forms with a branch: at Mutation II the token takes one of two paths, chosen by the winning on-chain metric.",
+  "unit": "USD",
+  "network": "mainnet",
+  "sampleCap": 142000,
+  "holdSeconds": 3600,
+  "minLiquidity": 5000,
+  "maxGapSeconds": 600,
+  "minFractionAbove": 0.9,
+  "creatorTranches": [
+    0.15,
+    0.25,
+    0.3,
+    0.3
+  ],
+  "stages": [
+    {
+      "name": "Base",
+      "threshold": 0,
+      "tagline": "A new token is born.",
+      "unlock": {
+        "type": "launch",
+        "title": "Core token launched",
+        "desc": "Launches with the roadmap committed, including both branches."
+      }
+    },
+    {
+      "name": "Mutation I",
+      "threshold": 25000,
+      "tagline": "DNA unlocked. New powers emerge.",
+      "unlock": {
+        "type": "event",
+        "title": "First community event",
+        "desc": "An on-chain event marker opens and shows on the tracker."
+      }
+    },
+    {
+      "name": "Mutation II",
+      "threshold": 100000,
+      "tagline": "The path splits.",
+      "unlock": {
+        "type": "branch",
+        "title": "Choose a mutation",
+        "desc": "The token takes one of two forms. The winner is decided by an on-chain metric fixed at launch."
+      },
+      "branch": {
+        "decidedBy": "metric",
+        "options": [
+          {
+            "id": "crystal",
+            "name": "Crystal",
+            "metric": "holder count",
+            "desc": "Wins if holder count grew more than buy volume rank."
+          },
+          {
+            "id": "venom",
+            "name": "Venom",
+            "metric": "buy volume",
+            "desc": "Wins if buy volume outpaced holder growth."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ascension",
+      "threshold": 500000,
+      "tagline": "The final form.",
+      "unlock": {
+        "type": "identity",
+        "title": "Final form revealed",
+        "desc": "The art for the winning branch is revealed."
+      }
+    }
+  ]
+}

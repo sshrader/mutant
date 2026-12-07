@@ -1,0 +1,73 @@
+{
+  "id": "classic-5",
+  "name": "Classic",
+  "summary": "Five forms from launch to ascension. The full roadmap, with reward and governance stages that need legal review before mainnet.",
+  "unit": "USD",
+  "network": "mainnet",
+  "sampleCap": 142000,
+  "holdSeconds": 3600,
+  "minLiquidity": 5000,
+  "maxGapSeconds": 600,
+  "minFractionAbove": 0.9,
+  "creatorTranches": [
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3
+  ],
+  "stages": [
+    {
+      "name": "Base",
+      "threshold": 0,
+      "tagline": "A new token is born.",
+      "unlock": {
+        "type": "launch",
+        "title": "Core token launched",
+        "desc": "The token launches with its basic economics and its full evolution roadmap already committed on-chain."
+      }
+    },
+    {
+      "name": "Mutation I",
+      "threshold": 25000,
+      "tagline": "DNA unlocked. New powers emerge.",
+      "unlock": {
+        "type": "event",
+        "title": "First community event",
+        "desc": "An on-chain event marker opens and shows on the tracker, giving holders the first shared moment."
+      }
+    },
+    {
+      "name": "Mutation II",
+      "threshold": 100000,
+      "tagline": "Evolution accelerates. The community grows.",
+      "unlock": {
+        "type": "identity",
+        "title": "New visual identity",
+        "desc": "The token image and name card switch to the version committed at launch."
+      }
+    },
+    {
+      "name": "Transcendence",
+      "threshold": 500000,
+      "tagline": "A higher form. Greater utility.",
+      "unlock": {
+        "type": "reward",
+        "title": "Reward mechanism",
+        "desc": "A reward pool opens for holders, funded by a share of fees set at launch."
+      },
+      "needsLegalReview": true
+    },
+    {
+      "name": "Ascension",
+      "threshold": 1000000,
+      "tagline": "The final form.",
+      "unlock": {
+        "type": "governance",
+        "title": "Governance and a new ecosystem feature",
+        "desc": "Holders can vote on a limited set of options fixed at launch, and one last feature switches on."
+      },
+      "needsLegalReview": true
+    }
+  ]
+}

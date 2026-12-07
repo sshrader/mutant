@@ -1,0 +1,60 @@
+{
+  "id": "devnet-test",
+  "name": "Devnet test",
+  "summary": "Four forms with small thresholds in SOL and short windows, so every stage can be reached with free devnet SOL. For testing only.",
+  "unit": "SOL",
+  "network": "devnet",
+  "sampleCap": 6,
+  "holdSeconds": 300,
+  "minLiquidity": 0.5,
+  "maxGapSeconds": 120,
+  "minFractionAbove": 0.9,
+  "creatorTranches": [
+    0.1,
+    0.2,
+    0.3,
+    0.4
+  ],
+  "stages": [
+    {
+      "name": "Base",
+      "threshold": 0,
+      "tagline": "A new token is born.",
+      "unlock": {
+        "type": "launch",
+        "title": "Core token launched",
+        "desc": "Launches with the roadmap committed on-chain."
+      }
+    },
+    {
+      "name": "Mutation I",
+      "threshold": 2,
+      "tagline": "DNA unlocked. New powers emerge.",
+      "unlock": {
+        "type": "event",
+        "title": "First community event",
+        "desc": "Event marker opens. Reached at 2 SOL market cap."
+      }
+    },
+    {
+      "name": "Mutation II",
+      "threshold": 5,
+      "tagline": "Evolution accelerates.",
+      "unlock": {
+        "type": "identity",
+        "title": "New visual identity",
+        "desc": "Image and name card switch. Reached at 5 SOL."
+      }
+    },
+    {
+      "name": "Mutation III",
+      "threshold": 10,
+      "tagline": "The final form.",
+      "unlock": {
+        "type": "identity",
+        "title": "Final form revealed",
+        "desc": "Last art reveal. Reached at 10 SOL."
+      }
+    }
+  ]
+}

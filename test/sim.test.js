@@ -52,10 +52,33 @@ const steady = (cap, from, to, step, liquidity) => { const a = []; for (let x = 
     assert.throws(() => E.createGenome({ stages: [{ threshold: 5 }, { threshold: 5 }] }));
     assert.throws(() => E.createGenome({ stages: [{ threshold: 0 }, { threshold: 1 }], tranches: [0.5, 0.2] }));
   });
+  await t('every evolution path is a valid genome and an honest climb reaches its final stage', () => {
+    const paths = E.loadPaths(); assert(paths.length >= 4);
+    paths.forEach((p) => {
+      const g = E.genomeFromPath(p); let st = E.newState(), samples = [];
+      const last = p.stages[p.stages.length - 1].threshold;
+      for (let x = 0; x <= p.holdSeconds * (p.stages.length + 3); x += 30) { samples.push({ t: x, cap: last * 1.5, liquidity: p.minLiquidity * 3 }); const r = E.express(g, st, samples, x); if (r.expressed) st = r.state; }
+      assert.strictEqual(st.stage, p.stages.length - 1, p.id);
+      assert.strictEqual(E.vested(g, st), 1, p.id + ' vests everything at the end');
+    });
+  });
+  await t('path files are complete: names, taglines, unlocks, increasing thresholds', () => {
+    E.loadPaths().forEach((p) => { assert(p.id && p.name && p.summary && ['USD', 'SOL'].includes(p.unit), p.id); p.stages.forEach((s) => assert(s.name && s.tagline && s.unlock && s.unlock.title && s.unlock.desc, p.id + ' ' + s.name)); });
+  });
+  await t('the devnet path uses SOL units, small thresholds and short windows', () => {
+    const d = E.loadPaths().find((p) => p.id === 'devnet-test'); assert.strictEqual(d.unit, 'SOL'); assert.strictEqual(d.network, 'devnet'); assert(d.holdSeconds <= 600); assert(d.stages[d.stages.length - 1].threshold <= 20);
+  });
+  await t('a branch can be chosen once, only at a branch stage, with a valid option', () => {
+    const f = E.loadPaths().find((p) => p.id === 'fork'), g = E.genomeFromPath(f);
+    assert.throws(() => E.choose(g, { stage: 1, expressedAt: [] }, 'crystal'), /no branch/);
+    const s = E.choose(g, { stage: 2, expressedAt: [] }, 'crystal'); assert.strictEqual(s.choices[2], 'crystal');
+    assert.throws(() => E.choose(g, s, 'venom'), /already chosen/);
+    assert.throws(() => E.choose(g, { stage: 2, expressedAt: [] }, 'nope'), /unknown option/);
+  });
   await t('the static server answers health and refuses path traversal', async () => {
     const server = require('../server.js');
     const get = (p) => new Promise((ok) => { const s = server.listen(0, () => { http.get({ port: s.address().port, path: p }, (r) => { r.resume(); r.on('end', () => { s.close(); ok(r.statusCode); }); }); }); });
-    assert.strictEqual(await get('/api/health'), 200); assert.strictEqual(await get('/'), 200); assert.strictEqual(await get('/..%2fserver.js'), 404);
+    assert.strictEqual(await get('/api/health'), 200); assert.strictEqual(await get('/'), 200); assert.strictEqual(await get('/..%2fserver.js'), 404); assert.strictEqual(await get('/paths/devnet-test.json'), 200);
   });
   console.log('\n' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();
