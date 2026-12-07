@@ -66,7 +66,7 @@ function serveMeta(p, req, res) {
   return true;
 }
 const community = require('./lib/community.js');
-const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
+const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, getTx: (sig) => (module.exports.txFn || ((x) => chain().then((c) => c.getTx(x))))(sig), holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
 let lib; const chain = () => (lib = lib || import('./lib/chain.mjs'));
 const server = http.createServer((req, res) => {
   var p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }

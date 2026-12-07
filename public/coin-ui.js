@@ -82,7 +82,7 @@
   var g0 = window.MutantWallet.get(); wallet = g0.wallet; addr = g0.addr;
 
   // ---- holder room, drop ledger, vote, vesting schedule (Phases 2 and 3) ----
-  var tok = null, room = null, drop = null, vote = null, commErr = '', lastComm = 0;
+  var tok = null, room = null, drop = null, vote = null, commErr = '', lastComm = 0, dropBusy = false;
   try { tok = sessionStorage.getItem('mt-' + mint); } catch (e) {}
   function api(method, url, body) {
     var h = { 'content-type': 'application/json' }; if (tok) h.authorization = 'Bearer ' + tok;
@@ -109,10 +109,50 @@
     if (st >= 2 && tok) jobs.push(api('GET', '/api/room/' + mint).then(function (d) { room = d; }).catch(function (e) { if (e.status === 401) { tok = null; try { sessionStorage.removeItem('mt-' + mint); } catch (x) {} } room = null; }));
     Promise.all(jobs).then(function () { drawComm(); });
   }
+
+  function dropPay() {
+    var h = '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><b>Pay a drop</b>';
+    var lead = vote && vote.available && vote.options && vote.options.slice().sort(function (a, b) { return b.pct - a.pct; })[0];
+    if (lead && lead.pct > 0) h += '<div class="lmut" style="font-size:12.5px">Vote so far: ' + esc(lead.label) + ' (' + lead.pct + '%). The vote is advice; whoever pays decides.</div>';
+    if (!tok) h += '<div class="lmut" style="font-size:12.5px;margin-top:6px">Sign in with your wallet to pay one.</div>';
+    else h += '<div class="lrow" style="margin-top:8px"><input id="dsol" value="0.05" size="5" aria-label="SOL to share"' + (dropBusy ? ' disabled' : '') + '> <span class="lmut">SOL</span><button type="button" class="p" id="dgo"' + (dropBusy ? ' disabled' : '') + '>' + (dropBusy ? 'Working…' : 'Pay drop') + '</button></div>' +
+      '<div class="lmut" style="font-size:12.5px">Paid from your wallet, split by the shares above. Wallets whose share is under 0.001 SOL are left out. Your wallet asks you to approve each batch of up to 15 payments.</div>';
+    if (drop.drops && drop.drops.length) h += '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + drop.drops.map(function (d) {
+      return '<div>' + d.sol.toFixed(3) + ' SOL to ' + d.recipients + ' wallet' + (d.recipients === 1 ? '' : 's') + ' by <span class="mono2">' + esc(d.funder) + '</span> · ' + (d.paid === d.batches ? '<span class="okc">paid</span>' : d.paid + ' of ' + d.batches + ' paid') +
+        d.sigs.map(function (g, i) { return ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + esc(g) + '?cluster=devnet">tx' + (i + 1) + '</a>'; }).join('') +
+        (d.mine && d.paid < d.batches && !dropBusy ? ' <a class="cardlink" href="#" data-finish="' + esc(d.id) + '">Finish</a>' : '') + '</div>'; }).join('') + '</div>';
+    return h + '</div>';
+  }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function payDrop(resumeId) {
+    commErr = ''; dropBusy = true; var amt = (document.getElementById('dsol') || {}).value; drawComm();
+    try {
+      if (!L || !L.dropSol) throw new Error('The wallet code has not loaded.');
+      if (!wallet || !addr) throw new Error('Connect your wallet first.');
+      var plan;
+      if (resumeId) plan = await api('POST', '/api/drop/' + mint + '/record', { id: resumeId, resume: true });
+      else {
+        var sol = parseFloat(amt); if (!(sol >= 0.01)) throw new Error('Pick at least 0.01 SOL.');
+        plan = await api('POST', '/api/drop/' + mint + '/plan', { lamports: Math.round(sol * 1e9) });
+        say('Drop planned: ' + plan.sol.toFixed(3) + ' SOL to ' + plan.recipients + ' wallets' + (plan.skipped ? ' (' + plan.skipped + ' too small, left out)' : ''));
+      }
+      if (plan.funder !== addr) throw new Error('Connect the wallet you signed in with (' + plan.funder.slice(0, 4) + '…' + plan.funder.slice(-4) + ').');
+      var todo = plan.batches.filter(function (b) { return !b.sig; });
+      for (var i = 0; i < todo.length; i++) {
+        var b = todo[i], sig = await L.dropSol({ wallet: wallet, user: addr, transfers: b.transfers, label: 'Drop batch ' + (b.index + 1) + ' of ' + plan.batches.length }, step);
+        for (var n = 0; ; n++) {
+          try { await api('POST', '/api/drop/' + mint + '/record', { id: plan.id, batch: b.index, signature: sig }); break; }
+          catch (e) { if (n >= 5) throw new Error('Paid on chain (' + sig + ') but could not record it: ' + e.message + '. Do not pay this batch again.'); await wait(2500); }
+        }
+      }
+      say('Drop paid');
+    } catch (e) { commErr = e.message || 'Drop failed'; say('ERROR ' + commErr); }
+    dropBusy = false; refreshComm(true);
+  }
   function drawComm(keepTx) {
     var el = document.getElementById('comm'); if (!el || !data) return;
     var st = data.progress.state.stage, p = data.path, h = '';
-    var tx = document.getElementById('rmtext'); if (keepTx === undefined) keepTx = tx ? tx.value : '';
+    var tx = document.getElementById('rmtext'); if (keepTx === undefined) keepTx = tx ? tx.value : ''; var dsOld = document.getElementById('dsol'), keepDs = dsOld ? dsOld.value : null;
     var login = tok ? '' : '<div class="lrow"><button type="button" class="p" id="si">Sign in with wallet</button></div><div class="lmut" style="font-size:12.5px">You sign a short message. It proves you own the wallet and cannot move funds. The wallet must hold this coin.</div>';
     h += '<h2>Holder room and drop</h2><div class="two"><div class="box hud lbox"><h3>Holder room</h3>';
     if (st < 2) h += '<div class="lmut">Opens at Phase 2 (' + esc(p.stages[2].name) + ').</div>';
@@ -127,7 +167,8 @@
     else h += '<div class="lmut">' + drop.eligible + ' wallet' + (drop.eligible === 1 ? '' : 's') + ' held through Phase 1 and Phase 2. Share = the smaller of the two balances.</div>' +
       (drop.you ? '<div style="margin:8px 0;font-weight:600">Your share: ' + drop.you.share + '%</div>' : '') +
       '<div style="font-size:13px;line-height:1.7;max-height:150px;overflow:auto">' + drop.entries.map(function (e) { return '<div><span class="mono2">' + esc(e.owner) + '</span> ' + e.share + '%</div>'; }).join('') + '</div>' +
-      '<div class="warn" style="margin-top:8px;font-size:12.5px">' + esc(drop.pool.note) + '</div>';
+      '<div class="warn" style="margin-top:8px;font-size:12.5px">' + esc(drop.pool.note) + '</div>' + dropPay();
+    if (commErr && drop && drop.ready) h += '<div class="bad" style="margin-top:8px;font-size:13px">' + esc(commErr) + '</div>';
     h += '</div></div>';
     h += '<h2 style="margin-top:28px">The vote and the vesting schedule</h2><div class="two"><div class="box hud lbox"><h3>Holder vote</h3>';
     if (st < 3) h += '<div class="lmut">Opens at Phase 3 (' + esc(p.stages[3].name) + '). Only wallets holding the coin then can vote, weighted by balance.</div>';
@@ -142,8 +183,10 @@
     var tr = p.creatorTranches || [];
     h += tr.map(function (f, i) { var open = i <= st; return '<div class="lrow" style="justify-content:space-between"><span>' + esc(p.stages[i].name) + '</span><span class="' + (open ? 'okc' : 'lmut') + '">' + Math.round(f * 100) + '% ' + (open ? 'unlocked' : 'locked') + '</span></div>'; }).join('');
     h += '<div class="warn" style="margin-top:10px;font-size:12.5px">Schedule only. Tokens are not held in an on-chain escrow yet, so this is not enforced.</div></div></div>';
-    el.innerHTML = h;
+    el.innerHTML = h; var dsNew = document.getElementById('dsol'); if (dsNew && keepDs !== null) dsNew.value = keepDs;
     var si = document.getElementById('si'); if (si) si.onclick = signIn;
+    var dg = document.getElementById('dgo'); if (dg) dg.onclick = function () { payDrop(null); };
+    Array.prototype.forEach.call(el.querySelectorAll('[data-finish]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); payDrop(a.getAttribute('data-finish')); }; });
     var nt = document.getElementById('rmtext'); if (nt) nt.value = keepTx || '';
     var sb = document.getElementById('rmsend'); if (sb) sb.onclick = function () {
       var t = nt.value; if (!t.trim()) return; commErr = '';

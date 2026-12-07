@@ -1,6 +1,6 @@
 // Browser side of Mutant: one launch from the connected wallet on Raydium LaunchLab (devnet). Modelled on SpamPad's src/launch.js
 // and AnonPay's createCoinLaunchLab. NOT RUN YET. Bundled to public/launch.js by build.mjs as window.MutantLaunch.
-import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL, SystemProgram, Transaction } from '@solana/web3.js';
 import { NATIVE_MINT } from '@solana/spl-token';
 import { Raydium, TxVersion, DEV_API_URLS, DEVNET_PROGRAM_ID, LaunchpadPool, getPdaLaunchpadConfigId, getPdaLaunchpadPoolId, getPdaPlatformId } from '@raydium-io/raydium-sdk-v2';
 import BN from 'bn.js';
@@ -147,4 +147,16 @@ export async function createPlatform({ wallet, user, web, img, feeBps = 25, crea
   });
   await signAndSend(step, conn, cfg, wallet, userKey, transaction, 'platform setup');
   return platformId.toBase58();
+}
+
+// Sends one batch of plain SOL transfers (made by the server's drop plan) from the connected wallet. The transaction holds nothing else,
+// and this checks the amounts against the plan before asking the wallet. Returns the signature.
+export async function dropSol({ wallet, user, transfers, label = 'Drop' }, step) {
+  const userKey = new PublicKey(user), { cfg, conn } = await open('devnet');
+  if (!transfers.length || transfers.length > 15) throw new Error('A batch holds between 1 and 15 transfers.');
+  const total = transfers.reduce((a, t) => a + t.lamports, 0), bal = await conn.getBalance(userKey);
+  if (bal < total + 20000) throw new Error('This wallet has ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL and this batch needs ' + (total / LAMPORTS_PER_SOL).toFixed(3) + ' SOL plus a small fee.');
+  const tx = new Transaction();
+  for (const t of transfers) { if (!(Number.isInteger(t.lamports) && t.lamports > 0)) throw new Error('Bad transfer amount.'); tx.add(SystemProgram.transfer({ fromPubkey: userKey, toPubkey: new PublicKey(t.to), lamports: t.lamports })); }
+  return signAndSend(step, conn, cfg, wallet, userKey, tx, label);
 }

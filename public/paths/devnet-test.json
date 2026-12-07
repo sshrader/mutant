@@ -45,7 +45,7 @@
       "unlock": {
         "type": "holders",
         "title": "Holder room and drop ledger",
-        "desc": "A private room opens for holders. A drop ledger shows who would share a reward pool: only wallets that held through Phase 1 and Phase 2. No pool is funded yet, so there is no payout.",
+        "desc": "A private room opens for holders. A drop ledger shows who shares a reward: only wallets that held through Phase 1 and Phase 2. Anyone signed in can pay a drop from their own wallet; nothing is held in escrow.",
         "ships": "partial"
       }
     },

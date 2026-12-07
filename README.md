@@ -39,4 +39,4 @@ Every coin has a genome computed from its mint address (`public/genome.js`: one 
 
 ## Holder room, drop and vote
 
-Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote and a vesting schedule. Holders sign in by signing a message in their wallet (no transaction). Optional env `ROOM_SECRET` sets the token secret (otherwise generated in `DATA_DIR`). The drop and vesting parts are ledgers only: no reward pool or escrow exists yet. See DESIGN.md.
+Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote and a vesting schedule. Holders sign in by signing a message in their wallet (no transaction). Optional env `ROOM_SECRET` sets the token secret (otherwise generated in `DATA_DIR`). Paid drops are real SOL sent from the funder's own wallet and checked on chain; nothing is held in escrow. Vesting is a schedule only: no escrow exists yet. See DESIGN.md.

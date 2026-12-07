@@ -124,8 +124,10 @@ What is not solved: a holder snapshot is one moment and can be gamed by buying r
 |---|---|---|
 | Wallet sign-in | Live | Wallet signs a message (no transaction). Server verifies ed25519, checks the wallet holds the coin, issues a 2 h token. `ROOM_SECRET` env sets the signing secret; otherwise one is created in `DATA_DIR/secret.txt`. |
 | Holder room (Phase 2) | Live | Needs sign-in and a balance above zero. 280 chars, one post per 5 s, last 200 kept in `DATA_DIR/rooms`. Not end-to-end private: the server can read it. |
-| Drop ledger (Phase 2) | Ledger only | Eligible = in both the Phase 1 and Phase 2 witness lists; weight = the smaller balance. Closes the buy-just-before-a-snapshot trick. No reward pool is funded, so nothing is paid. |
+| Drop ledger and paid drops (Phase 2) | Live, paid by a funder | Eligible = in both the Phase 1 and Phase 2 witness lists; weight = the smaller balance, which closes the buy-just-before-a-snapshot trick. A signed-in wallet can pay a drop of real SOL from its own wallet: the server plans the split, the wallet sends it in batches of up to 15 transfers, and the server checks each batch on chain (signer, amounts, nothing but SOL transfers, one transaction per batch) before recording it. Shares under 0.001 SOL are left out. Nothing is held in escrow, so a drop only happens if someone chooses to pay it. |
 | Vote (Phase 3) | Live, no effect | Weighted by Phase 3 snapshot balance, one vote per wallet (changeable), window = `voteSeconds` from the Phase 3 event. Nothing acts on the result. |
 | Creator vesting | Schedule only | Shown from `creatorTranches`. Needs an on-chain escrow program to enforce; not built and cannot be tested here. |
+
+Drop limits: if the wallet pays a batch but the record call fails five times, the batch is on chain but unrecorded and the page says not to pay it again; a dedicated re-check by signature is not built. The vote is advice, because nothing ties the payment to the winning option.
 
 Limits: witness lists keep the top 1000 holders. Rooms and votes are stored on the server volume. Funded drops and escrow are the next real build.
