@@ -23,3 +23,7 @@ Set one variable on the Railway service: `TEST_TOKEN` (any long secret). Then op
 2. Create platform (once); 3. Launch; 4. use Buy SOL on the coin to push its market cap past 2 / 5 / 10 SOL and hold it.
 
 The server keeps its own throwaway devnet wallet and runs the crank in-process, saving progress to `DATA_DIR` (add a volume and set `DATA_DIR` to keep the wallet and coins across redeploys). `SOLANA_RPC_URL` is optional (a Helius/QuickNode devnet URL avoids public rate limits). Devnet only; never fund that wallet with real SOL. The same code runs from a terminal: `node scripts/platform.mjs`, `node scripts/launch.mjs --name X --symbol Y`.
+
+## Launch page (`/launch.html`)
+
+The BurnPad way: the browser makes a one-time burner wallet, you fund it with devnet SOL, and the burner signs the LaunchLab launch. `npm run build` bundles `src/launch.mjs` into `public/launch.js` (Railway runs it on deploy). The platform must exist once: open `/test.html` with `TEST_TOKEN` set and press Create platform (or set `MUTANT_PLATFORM`). After a launch the page tells the server (`/api/register`) which coin to watch, and the server's crank reports stage and market cap back to the page. Untested on chain.

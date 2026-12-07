@@ -26,6 +26,14 @@ function testApi(req, res, p) {
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400, HEAD); return res.end('Bad request'); }
   if (p.startsWith('/api/test/')) return testApi(req, res, p);
+  if (p === '/api/config' && req.method === 'GET') {
+    return devnet().then((d) => d.platformAddress()).then((platform) => json(res, 200, { platform, rpc: process.env.PUBLIC_SOLANA_RPC_URL || 'https://api.devnet.solana.com' })).catch((e) => json(res, 503, { error: String(e.message || e) }));
+  }
+  if (p === '/api/register' && req.method === 'POST') {
+    let body = ''; req.on('data', (d) => { body += d; if (body.length > 2000) req.destroy(); });
+    return req.on('end', () => { let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
+      devnet().then((d) => d.register(a)).then((r) => json(res, 200, { ok: true, id: r.job.id })).catch((e) => json(res, 400, { error: String(e.message || e) })); });
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, HEAD); return res.end('Method not allowed'); }
   if (p === '/api/health') { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, HEAD)); return res.end('{"ok":true}'); }
   const m = p.match(/^\/api\/progress\/([A-Za-z0-9_-]{1,64})$/);
@@ -45,5 +53,5 @@ const server = http.createServer((req, res) => {
     res.end(req.method === 'HEAD' ? undefined : data);
   });
 });
-if (require.main === module) server.listen(PORT, '0.0.0.0', () => { console.log('Mutant on ' + PORT); if (process.env.TEST_TOKEN) devnet().then((d) => d.resume()).catch((e) => console.error('resume failed:', e.message)); });
+if (require.main === module) server.listen(PORT, '0.0.0.0', () => { console.log('Mutant on ' + PORT); devnet().then((d) => d.resume()).catch((e) => console.error('resume failed:', e.message)); });
 module.exports = server;
