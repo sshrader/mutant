@@ -52,4 +52,13 @@
     var s = STAGES[picked]; $('dno').textContent = 'Stage ' + (picked + 1) + ' - ' + (picked <= cur ? 'expressed' : 'dormant') + (s.n ? ' - reached at ' + s.cap : ' - at launch'); $('dtitle').textContent = s.unlock; $('ddesc').textContent = s.desc;
   }
   render();
+  // sidebar: highlight the section in view
+  (function () {
+    var links = {}, ids = ['top', 'how', 'works', 'rules', 'mvp'];
+    Array.prototype.forEach.call(document.querySelectorAll('.menu a'), function (a) { links[a.getAttribute('data-s')] = a; });
+    function mark(id) { ids.forEach(function (k) { if (links[k]) { links[k].classList.toggle('on', k === id); if (k === id) links[k].setAttribute('aria-current', 'true'); else links[k].removeAttribute('aria-current'); } }); }
+    mark('top'); if (!window.IntersectionObserver) return;
+    var vis = {}; var io = new IntersectionObserver(function (es) { es.forEach(function (e) { vis[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : null; }); var best = null; ids.forEach(function (k) { if (vis[k] != null && (best === null || vis[k] < vis[best])) best = k; }); if (best) mark(best); }, { rootMargin: '-30% 0px -55% 0px' });
+    ids.forEach(function (k) { var el = document.getElementById(k); if (el) io.observe(el); });
+  })();
 })();
