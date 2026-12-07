@@ -1,0 +1,130 @@
+// Browser side of Mutant: one launch from the connected wallet on Raydium LaunchLab (devnet). Modelled on SpamPad's src/launch.js
+// and AnonPay's createCoinLaunchLab. NOT RUN YET. Bundled to public/launch.js by build.mjs as window.MutantLaunch.
+import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { NATIVE_MINT } from '@solana/spl-token';
+import { Raydium, TxVersion, DEV_API_URLS, DEVNET_PROGRAM_ID, LaunchpadPool, getPdaLaunchpadConfigId, getPdaLaunchpadPoolId, getPdaPlatformId } from '@raydium-io/raydium-sdk-v2';
+import BN from 'bn.js';
+import { checkLaunchTx } from './guard.js';
+import { vaultPair, withUpgradedVaults } from './vaults.js';
+import { PUBLIC_DEVNET, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend } from './common.js';
+
+export const programId = () => DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM.toBase58();
+const COST = 0.04; // rough rent and network fees for one launch, in SOL
+const n = (b) => Number(b.toString());
+
+export async function balanceSol(address) { const { conn } = await open('devnet'); return (await conn.getBalance(new PublicKey(address))) / LAMPORTS_PER_SOL; }
+export async function airdrop(address, sol) {
+  const conn = new Connection(PUBLIC_DEVNET, 'confirmed'); // the faucet lives on the public server
+  const latest = await conn.getLatestBlockhash('confirmed');
+  const sig = await conn.requestAirdrop(new PublicKey(address), (sol || 1) * LAMPORTS_PER_SOL);
+  await conn.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
+  return sig;
+}
+function loadRaydium(cfg, conn, owner) {
+  return Raydium.load({ connection: conn, owner, cluster: 'devnet', disableFeatureCheck: true, disableLoadToken: true, blockhashCommitment: 'confirmed', urlConfigs: DEV_API_URLS });
+}
+
+// Wallet approval for a list of transactions: all at once when the wallet can, else one by one. A fresh blockhash is set just before asking.
+async function approve(conn, wallet, txs, note) {
+  const approved = await signInTime(conn, async (blockhash) => {
+    for (const t of txs) { t.message.recentBlockhash = blockhash; t.signatures = t.signatures.map(() => new Uint8Array(64)); }
+    if (typeof wallet.signAllTransactions === 'function') return wallet.signAllTransactions(txs);
+    const out = []; for (const t of txs) out.push(await wallet.signTransaction(t)); return out;
+  }, note);
+  return approved;
+}
+
+// The market-cap numbers of the test curve: the same shape as pump.fun (793.1M of 1B sold) with a small raise, so the coin starts under the first stage.
+const curve = (raiseSol) => ({ supply: new BN('1000000000000000'), totalSellA: new BN('793100000000000'), totalFundRaisingB: new BN(Math.round(raiseSol * 1e9)) });
+
+async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
+  await phase(step, 'Dry run', async (done) => {
+    const simulate = (tx) => conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
+    const { program, platform, user } = guardOpts, pairs = [vaultPair.platform(program, platform, NATIVE_MINT), vaultPair.creator(program, user, NATIVE_MINT)];
+    let sim = await simulate(built.txs[0]);
+    // InvalidInput (6002) on a buy: this program version wants the newer fee vault addresses.
+    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /buy_exact_in/.test(l))) {
+      const txs = [];
+      for (let i = 0; i < built.txs.length; i++) { const tx = await withUpgradedVaults(conn, built.txs[i], program, pairs); await checkLaunchTx(conn, tx, { ...guardOpts, first: i === 0 && guardOpts.first }); txs.push(tx); }
+      built.txs = txs; sim = await simulate(built.txs[0]);
+    }
+    if (sim.value.err) throw new Error('The network rejected it: ' + JSON.stringify(sim.value.err) + '. ' + (sim.value.logs || []).slice(-4).join(' | '));
+    done('ok', 'The network accepts it');
+  });
+  let latest, signed;
+  await phase(step, 'Approve in your wallet', async (done) => {
+    const a = await approve(conn, wallet, built.txs, (t) => done('run', t)); latest = a.latest; signed = a.signed;
+    if (built.mint) for (const t of signed) { const req = t.message.staticAccountKeys.slice(0, t.message.header.numRequiredSignatures); if (req.some((k) => k.equals(built.mint.publicKey))) t.sign([built.mint]); }
+    done('ok', signed.length + ' transaction' + (signed.length === 1 ? '' : 's') + ' approved');
+  });
+  const sigs = [];
+  for (let i = 0; i < signed.length; i++) {
+    const sig = await phase(step, label + (signed.length > 1 ? ' (' + (i + 1) + ' of ' + signed.length + ')' : ''), async (done) => { const s = await sendAndPoll(conn, signed[i].serialize(), latest.lastValidBlockHeight); done('ok', 'Confirmed', explorerTx({ explorer: 'devnet' }, s)); return s; });
+    sigs.push(sig);
+  }
+  return sigs;
+}
+
+// wallet: the connected wallet (Phantom etc.). platform: the PLATFORM_ID address.
+export async function launchToken({ wallet, user, platform, name, symbol, uri = '', raiseSol = 3, buySol = 0 }, step) {
+  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform);
+  const { conn } = await phase(step, 'Network and wallet check', async (done) => {
+    const o = await open('devnet'), [plat, bal] = await Promise.all([o.conn.getAccountInfo(platformKey), o.conn.getBalance(userKey)]);
+    if (!plat || !plat.owner.equals(program)) throw new Error('The platform account was not found on devnet. Check PLATFORM_ID.');
+    const need = buySol * 1.03 + COST;
+    if (bal / LAMPORTS_PER_SOL < need) throw new Error('This wallet has ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL and the launch needs about ' + need.toFixed(3) + ' SOL. Use the airdrop button or faucet.solana.com.');
+    done('ok', 'Devnet, ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL available');
+    return o;
+  });
+  const raydium = await loadRaydium({}, conn, userKey);
+  raydium.api.fetchLaunchConfigs = async () => []; // every curve number is passed in below
+  const mint = Keypair.generate(), lamports = new BN(Math.round(buySol * LAMPORTS_PER_SOL));
+  const built = await phase(step, 'Build $' + symbol, async (done) => {
+    const out = await raydium.launchpad.createLaunchpad({
+      programId: program, platformId: platformKey, configId: getPdaLaunchpadConfigId(program, NATIVE_MINT, 0, 0).publicKey, mintA: mint.publicKey, decimals: 6, mintBDecimals: 9,
+      name, symbol, uri, migrateType: 'cpmm', txVersion: TxVersion.V0, ...curve(raiseSol),
+      slippage: new BN(300), buyAmount: lamports, createOnly: lamports.isZero(), extraSigners: [mint]
+    });
+    const txs = out.transactions || (out.transaction ? [out.transaction] : []);
+    if (!txs.length) throw new Error('The Raydium SDK built no transaction.');
+    for (let i = 0; i < txs.length; i++) await checkLaunchTx(conn, txs[i], { user: userKey, mint: mint.publicKey, program, platform: platformKey, lamports, first: i === 0 });
+    done('ok', (txs.length === 1 ? 'one transaction' : txs.length + ' transactions: the first buy is NOT in the same transaction as the launch') + ', checked');
+    return { txs, mint };
+  });
+  const sigs = await sendBuilt(conn, wallet, built, { user: userKey, mint: mint.publicKey, program, platform: platformKey, lamports, first: true }, step, 'Launch');
+  const pool = getPdaLaunchpadPoolId(program, mint.publicKey, NATIVE_MINT).publicKey;
+  const info = await conn.getAccountInfo(pool); if (!info) throw new Error('Launched, but the pool account was not found yet. Check the explorer.');
+  const p = LaunchpadPool.decode(info.data);
+  const price = (n(p.virtualB) + n(p.realB)) / (n(p.virtualA) - n(p.realA)) * Math.pow(10, p.mintDecimalsA - p.mintDecimalsB);
+  return { mint: mint.publicKey.toBase58(), pool: pool.toBase58(), sigs, startCapSol: price * (n(p.supply) / 10 ** p.mintDecimalsA), raiseTargetSol: n(p.totalFundRaisingB) / 1e9 };
+}
+
+export async function buyMore({ wallet, user, platform, mint, sol }, step) {
+  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
+  const { conn } = await open('devnet'), raydium = await loadRaydium({}, conn, userKey), lamports = new BN(Math.round(sol * LAMPORTS_PER_SOL));
+  await raydium.account.fetchWalletTokenAccounts().catch(() => null);
+  const out = await raydium.launchpad.buyToken({ programId: program, mintA: mintKey, slippage: new BN(500), txVersion: TxVersion.V0, buyAmount: lamports });
+  const txs = out.transactions || (out.transaction ? [out.transaction] : []);
+  for (const tx of txs) await checkLaunchTx(conn, tx, { user: userKey, mint: mintKey, program, platform: platformKey, lamports, first: false });
+  return sendBuilt(conn, wallet, { txs }, { user: userKey, mint: mintKey, program, platform: platformKey, lamports, first: false }, step, 'Buy');
+}
+
+// One-time setup by the site owner: creates Mutant's own LaunchLab platform account, so the platform fee goes to the signing wallet.
+// Returns the address to set as PLATFORM_ID.
+export async function createPlatform({ wallet, user, web, img, feeBps = 25, creatorFeeBps = 50 }, step) {
+  const { cfg, conn } = await open('devnet');
+  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformId = getPdaPlatformId(program, userKey).publicKey;
+  if (await conn.getAccountInfo(platformId)) { step('Platform')('ok', 'This wallet already has a platform account'); return platformId.toBase58(); }
+  const raydium = await loadRaydium(cfg, conn, userKey);
+  const cpmm = await raydium.api.getCpmmConfigs(), first = cpmm.find((c) => c.index === 0) || cpmm[0];
+  if (!first) throw new Error('Could not read the CPMM pool settings from Raydium.');
+  const { transaction } = await raydium.launchpad.createPlatformConfig({
+    programId: program, platformAdmin: userKey, platformClaimFeeWallet: userKey, platformLockNftWallet: userKey, platformVestingWallet: userKey,
+    cpConfigId: new PublicKey(first.id), transferFeeExtensionAuth: userKey,
+    migrateCpLockNftScale: { platformScale: new BN(0), creatorScale: new BN(0), burnScale: new BN(1000000) }, // all graduation liquidity is burned
+    feeRate: new BN(Math.round(feeBps * 100)), creatorFeeRate: new BN(Math.round(creatorFeeBps * 100)),
+    name: 'Mutant', web, img, txVersion: TxVersion.LEGACY
+  });
+  await signAndSend(step, conn, cfg, wallet, userKey, transaction, 'platform setup');
+  return platformId.toBase58();
+}

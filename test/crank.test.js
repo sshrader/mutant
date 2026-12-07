@@ -41,11 +41,13 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     assert.strictEqual((await get('/api/progress/nope')).s, 404); assert.strictEqual((await get('/api/progress/..%2Fsecret')).s, 404);
     server.close();
   });
-  await t('test API is off without TEST_TOKEN and rejects a wrong token', async () => {
-    delete process.env.TEST_TOKEN; const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
-    const req = (tok) => new Promise((r) => { const q = http.request({ port, path: '/api/test/status', headers: tok ? { 'x-test-token': tok } : {} }, (res) => { res.resume(); res.on('end', () => r(res.statusCode)); }); q.end(); });
-    assert.strictEqual(await req('x'), 404); process.env.TEST_TOKEN = 'secret-token';
-    assert.strictEqual(await req(), 401); assert.strictEqual(await req('wrong-token!'), 401); delete process.env.TEST_TOKEN; server.close();
+  await t('config endpoint reports the platform from PLATFORM_ID and holds no key', async () => {
+    process.env.PLATFORM_ID = 'PlatformAddr111'; const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const get = (u) => new Promise((r) => http.get({ port, path: u }, (res) => { let b = ''; res.on('data', (d) => (b += d)); res.on('end', () => r({ s: res.statusCode, b })); }));
+    const c = await get('/api/config'); assert.strictEqual(c.s, 200); assert.strictEqual(JSON.parse(c.b).platform, 'PlatformAddr111');
+    assert.strictEqual((await get('/api/test/status')).s, 404); delete process.env.PLATFORM_ID; assert.strictEqual(JSON.parse((await get('/api/config')).b).platform, null);
+    const bad = await new Promise((r) => { const q = http.request({ port, path: '/api/register', method: 'POST' }, (res) => { res.resume(); res.on('end', () => r(res.statusCode)); }); q.end('not json'); }); assert.strictEqual(bad, 400);
+    server.close();
   });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

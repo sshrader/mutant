@@ -16,14 +16,19 @@ Connect this repo with the Root Directory empty. Railpack detects Node from `pac
 
 Milestone values used in examples are illustrative, not promises of price appreciation. Nothing here is investment advice.
 
-## Devnet test on Railway (untested)
+## Launching (devnet, untested on chain)
 
-Set one variable on the Railway service: `TEST_TOKEN` (any long secret). Then open `/test.html`, paste the token, and:
-1. note the wallet address it shows and fund it with devnet SOL (Airdrop button, or faucet.solana.com);
-2. Create platform (once); 3. Launch; 4. use Buy SOL on the coin to push its market cap past 2 / 5 / 10 SOL and hold it.
+A single launch from your own connected wallet (Phantom, Solflare), the way SpamPad and AnonPay do it. There is no server wallet and no burner. The wallet approves the launch and the first buy; the browser checks the transaction first (`src/guard.js`: only this coin, on this platform, no more SOL than the first buy). `npm run build` bundles `src/launch.js` to `public/launch.js` (Railway runs it on deploy).
 
-The server keeps its own throwaway devnet wallet and runs the crank in-process, saving progress to `DATA_DIR` (add a volume and set `DATA_DIR` to keep the wallet and coins across redeploys). `SOLANA_RPC_URL` is optional (a Helius/QuickNode devnet URL avoids public rate limits). Devnet only; never fund that wallet with real SOL. The same code runs from a terminal: `node scripts/platform.mjs`, `node scripts/launch.mjs --name X --symbol Y`.
+One-time setup, by the site owner: open the site, connect the wallet that should earn the platform fee, press **Set up the platform**, copy the printed `PLATFORM_ID`, set it on Railway and redeploy. After that anyone can launch. After a launch the browser tells the server (`/api/register`) to watch the coin; the server reads the chain itself and runs the crank on it.
 
-## Launch page (`/launch.html`)
+| Variable | Meaning |
+|---|---|
+| `PLATFORM_ID` | Mutant's LaunchLab platform account (from the setup button) |
+| `DEVNET_RPC_URL` | optional private devnet RPC for the server's crank (the public one is rate limited) |
+| `DEVNET_RPC_PUBLIC` | optional RPC the browser should use (avoid a key you cannot expose) |
+| `PUBLIC_URL` | the site's https address, used in the platform's metadata |
+| `DATA_DIR` | a volume path, to keep the coin list and progress across redeploys |
+| `CRANK_INTERVAL` | seconds between price samples, default 15 |
 
-The BurnPad way: connect your own wallet (Phantom etc., set to devnet, funded with devnet SOL) and it signs the LaunchLab launch; or pick "Use a fresh burner" for a throwaway key made in the browser. `npm run build` bundles `src/launch.mjs` into `public/launch.js` (Railway runs it on deploy). The platform must exist once: open `/test.html` with `TEST_TOKEN` set and press Create platform (or set `MUTANT_PLATFORM`). After a launch the page tells the server (`/api/register`) which coin to watch, and the server's crank reports stage and market cap back to the page. Untested on chain.
+The crank cannot read a graduated pool yet, so keep buys under the raise target (3 SOL by default).

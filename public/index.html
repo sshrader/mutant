@@ -23,8 +23,8 @@
 <div class="bar"><i id="fill" style="width:0"></i></div><div class="bl"><span id="prev"></span><span id="pct"></span><span id="nextcap"></span></div>
 <div class="next"><div class="mono">Next evolution</div><div style="font-weight:600;margin-top:4px" id="nextgene"></div><div class="mut" style="font-size:13px;margin-top:2px">Level must hold for a set time first.</div></div></div></div>
 </header>
-<section id="launch"><h2>Launch a token</h2><p class="sub">Devnet test. Connect your own Solana wallet and it signs the launch, or use a throwaway burner made in this browser. The server never sees a key. Set your wallet to devnet and fund it with devnet SOL.</p>
-<div class="two"><div class="box hud lbox"><h3>1. Wallet</h3><div class="lrow" id="modes"><button type="button" data-m="phantom">Connect my wallet</button><button type="button" data-m="burner">Use a fresh burner</button></div><div id="w" class="lmut">Pick one.</div></div>
+<section id="launch"><h2>Launch a token</h2><p class="sub">Devnet test. Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. Set your wallet to devnet and fund it with devnet SOL.</p>
+<div class="two"><div class="box hud lbox"><h3>1. Wallet</h3><div id="w" class="lmut">Loading…</div></div>
 <div class="box hud lbox"><h3>2. Launch</h3><div class="lrow"><input id="name" value="Test Mutant" size="14" maxlength="32" aria-label="Name"><input id="symbol" value="TMUT" size="7" maxlength="10" aria-label="Symbol"></div>
 <div class="lrow"><label class="lmut">Raise (SOL) <input id="raise" value="3" size="3"></label><label class="lmut">First buy (SOL) <input id="buy" value="0.1" size="4"></label></div>
 <div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). The test path is <b>devnet-test</b>: stages at 2 / 5 / 10 SOL, each held 5 minutes.</div>
