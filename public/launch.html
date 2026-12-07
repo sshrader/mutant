@@ -11,9 +11,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:#05070a;padding:10px;bo
 .stage{display:flex;gap:6px;margin:10px 0}.stage i{flex:1;height:8px;border-radius:4px;background:#16201a}.stage i.on{background:linear-gradient(90deg,#39ff88,#9d5cff)}
 </style></head><body>
 <h1>Launch a Mutant</h1>
-<p class="muted">Devnet test. Your browser makes a one-time burner wallet. You fund it, it signs the launch. The server never sees the key. <a href="/">Back to the site</a></p>
+<p class="muted">Devnet test. Connect your own Solana wallet (Phantom, Solflare, Backpack) and it signs the launch, or use a throwaway burner made in this browser. The server never sees a key. Set your wallet to <b>devnet</b> and fund it with devnet SOL. <a href="/">Back to the site</a></p>
 
-<h2>1. Burner wallet</h2><div class="box" id="w">Loading…</div>
+<h2>1. Wallet</h2><div class="box"><div class="row" id="modes"><button data-m="phantom" class="p">Connect my wallet</button><button data-m="burner">Use a fresh burner</button></div><div id="w" class="muted">Pick one.</div></div>
 
 <h2>2. Launch</h2><div class="box">
 <div class="row"><input id="name" value="Test Mutant" size="16" maxlength="32"><input id="symbol" value="TMUT" size="8" maxlength="10"></div>
@@ -26,32 +26,49 @@ pre{white-space:pre-wrap;word-break:break-all;background:#05070a;padding:10px;bo
 <h2>Log</h2><pre id="log">Ready.</pre>
 <script src="/launch.js"></script>
 <script>
-var $=function(i){return document.getElementById(i)},L=window.MutantLaunch,cfg=null,burner=null,coin=null;
+var $=function(i){return document.getElementById(i)},L=window.MutantLaunch,cfg=null,mode=null,burner=null,conn_=null,signer=null,coin=null;
 function say(t){$('log').textContent=new Date().toLocaleTimeString()+'  '+t+'\n'+$('log').textContent}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function provider(){return window.phantom&&window.phantom.solana||window.solana}
+function setButtons(){Array.prototype.forEach.call($('modes').children,function(b){b.className=b.getAttribute('data-m')===mode?'p':''})}
 async function drawWallet(){
-  var bal=await L.balanceSol(burner).catch(function(){return null}),a=L.addressOf(burner);
-  $('w').innerHTML='<div class="mono"><b>'+a+'</b></div><div>'+(bal===null?'balance unavailable':bal.toFixed(3)+' SOL')+'</div>'+
-   '<div class="row"><button id="air">Airdrop 1 SOL</button><button id="ref">Refresh</button><button id="key">Show key to back up</button><button id="new">New burner</button></div>'+
-   '<div class="muted">Fund it with devnet SOL: the Airdrop button, or <a target="_blank" rel="noopener" href="https://faucet.solana.com">faucet.solana.com</a>. About 1 SOL is plenty. Devnet only: never send real SOL here.</div><div id="keybox"></div>';
-  $('air').onclick=async function(){this.disabled=true;try{await L.airdrop(burner,1);say('airdrop ok')}catch(e){say('ERROR airdrop: '+e.message+' (use the faucet link)')}drawWallet()};
+  setButtons();
+  if(!signer){
+    if(mode==='phantom'){$('w').innerHTML=provider()?'<button id="cw">Connect</button>':'<span class="warn">No Solana wallet found in this browser. Install Phantom, or use a burner.</span>';if($('cw'))$('cw').onclick=connect}
+    $('go').disabled=true;return}
+  var bal=await L.balanceSol(signer.address).catch(function(){return null});
+  var h='<div class="mono"><b>'+signer.address+'</b></div><div>'+(bal===null?'balance unavailable':bal.toFixed(3)+' SOL')+'</div><div class="row"><button id="air">Airdrop 1 SOL</button><button id="ref">Refresh</button>';
+  if(mode==='burner')h+='<button id="key">Show key to back up</button><button id="new">New burner</button>';else h+='<button id="dis">Disconnect</button>';
+  h+='</div><div class="muted">Devnet SOL: the Airdrop button, or <a target="_blank" rel="noopener" href="https://faucet.solana.com">faucet.solana.com</a>. About 1 SOL is plenty.'+(mode==='phantom'?' Your wallet must be on <b>devnet</b> (in Phantom: Settings, Developer Settings, Testnet Mode). Launching from your main wallet puts its address on the coin.':' Devnet only: never send real SOL here.')+'</div><div id="keybox"></div>';
+  $('w').innerHTML=h;
+  $('air').onclick=async function(){this.disabled=true;try{await L.airdrop(signer.address,1);say('airdrop ok')}catch(e){say('ERROR airdrop: '+e.message+' (use the faucet link)')}drawWallet()};
   $('ref').onclick=drawWallet;
-  $('key').onclick=function(){$('keybox').innerHTML='<pre>'+JSON.stringify(L.secretOf(burner))+'</pre><div class="warn">Anyone with this can spend the burner. Devnet test only.</div>'};
-  $('new').onclick=function(){if(confirm('Make a new burner? The current one is only kept if you backed up its key.')){ls('mutant.burner',JSON.stringify(L.secretOf(L.newBurner())));init()}};
+  if($('key'))$('key').onclick=function(){$('keybox').innerHTML='<pre>'+JSON.stringify(L.secretOf(burner))+'</pre><div class="warn">Anyone with this can spend the burner. Devnet test only.</div>'};
+  if($('new'))$('new').onclick=function(){if(confirm('Make a new burner? The current one is only kept if you backed up its key.')){ls('mutant.burner',JSON.stringify(L.secretOf(L.newBurner())));pick('burner')}};
+  if($('dis'))$('dis').onclick=function(){try{provider().disconnect()}catch(e){}signer=null;drawWallet()};
   $('go').disabled=!cfg||!cfg.platform;
 }
+async function connect(){
+  var p=provider();if(!p)return;
+  try{var r=await p.connect();signer=L.signerFromProvider(p,r.publicKey.toString());say('connected '+signer.address)}catch(e){say('ERROR connect: '+(e&&e.message||'cancelled'))}
+  drawWallet()}
+function pick(m){
+  mode=m;ls('mutant.mode',m);signer=null;
+  if(m==='burner'){var raw=ls('mutant.burner');try{burner=raw?L.burnerFromSecret(JSON.parse(raw)):null}catch(e){burner=null}
+    if(!burner){burner=L.newBurner();ls('mutant.burner',JSON.stringify(L.secretOf(burner)))}signer=L.signerFromBurner(burner);signer.address=L.addressOf(burner)}
+  else{var p=provider();if(p&&p.isConnected&&p.publicKey)signer=L.signerFromProvider(p,p.publicKey.toString())}
+  drawWallet()}
+$('modes').onclick=function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(m)pick(m)};
 async function init(){
-  try{cfg=await (await fetch('/api/config')).json();if(cfg.error)throw new Error(cfg.error);L.setRpc(cfg.rpc)}catch(e){cfg=null;say('ERROR config: '+e.message+(String(e.message).indexOf('SDK')>-1?'':' (the server may still be starting)'))}
-  var raw=ls('mutant.burner');try{burner=raw?L.burnerFromSecret(JSON.parse(raw)):null}catch(e){burner=null}
-  if(!burner){burner=L.newBurner();ls('mutant.burner',JSON.stringify(L.secretOf(burner)))}
-  await drawWallet();
+  try{cfg=await (await fetch('/api/config')).json();if(cfg.error)throw new Error(cfg.error);L.setRpc(cfg.rpc)}catch(e){cfg=null;say('ERROR config: '+e.message+' (the server may still be starting, or the platform is not created yet)')}
+  pick(ls('mutant.mode')||'phantom');
   var saved=ls('mutant.coin');if(saved){try{coin=JSON.parse(saved);drawCoin()}catch(e){}}
 }
 $('go').onclick=async function(){
   var b=this;b.disabled=true;
   try{
-    say('launching… approve nothing, the burner signs on its own');
-    var r=await L.launchToken({burner:burner,platform:cfg.platform,name:$('name').value.trim(),symbol:$('symbol').value.trim(),raiseSol:+$('raise').value,buySol:+$('buy').value},say);
+    say('launching…');
+    var r=await L.launchToken({signer:signer,platform:cfg.platform,name:$('name').value.trim(),symbol:$('symbol').value.trim(),raiseSol:+$('raise').value,buySol:+$('buy').value},say);
     say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
     coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim()};ls('mutant.coin',JSON.stringify(coin));
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
@@ -67,7 +84,7 @@ async function drawCoin(){
    (p&&p.state?'Stage <b>'+NAMES[st]+'</b> · cap '+(last?last.cap.toFixed(3):'?')+' SOL · liquidity '+(last?last.liquidity.toFixed(2):'?')+' SOL<br><span class="'+(p.lastError?'bad':'muted')+'">'+(p.lastError||p.lastReason)+'</span>':'<span class="muted">waiting for the first reading…</span>')+
    '<div class="row"><input id="bs" value="0.5" size="4"><button id="bb">Buy SOL of it</button><a class="muted" target="_blank" rel="noopener" href="https://explorer.solana.com/address/'+coin.mint+'?cluster=devnet">explorer</a></div>'+
    '<div class="muted">Buy to push the market cap past 2 SOL and keep it there for 5 minutes to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet).</div></div>';
-  $('bb').onclick=async function(){this.disabled=true;try{var s=await L.buyMore({burner:burner,mint:coin.mint,sol:+$('bs').value},say);say('bought '+s.join(' '))}catch(e){say('ERROR buy: '+e.message)}drawWallet();drawCoin()};
+  $('bb').onclick=async function(){this.disabled=true;try{var s=await L.buyMore({signer:signer,mint:coin.mint,sol:+$('bs').value},say);say('bought '+s.join(' '))}catch(e){say('ERROR buy: '+e.message)}drawWallet();drawCoin()};
 }
 setInterval(function(){if(coin)drawCoin()},10000);
 init();
