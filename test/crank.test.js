@@ -21,6 +21,14 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     for (let s = 0; s <= 3000; s += 15) fast.tick(s);
     assert.strictEqual(fast.progress().stage, 3); assert(fast.progress().events[2].t < run('honest').progress().events[2].t);
   });
+  await t('an async price source works with tickAsync, and tick refuses it instead of silently reading nothing', async () => {
+    const src = { read: async () => ({ cap: 3, liquidity: 2 }) };
+    const c = createCrank({ id: 'as', pathDef, source: src, store: memoryStore() });
+    assert.throws(() => c.tick(0), /tickAsync/);
+    const p = await c.tickAsync(0); assert.strictEqual(p.sampleCount, 1); assert.strictEqual(p.lastError, null); assert.strictEqual(p.lastCap, 3);
+    const bad = createCrank({ id: 'as2', pathDef, source: { read: async () => { throw new Error('rpc down'); } }, store: memoryStore() });
+    assert.strictEqual((await bad.tickAsync(0)).lastError, 'rpc down');
+  });
   await t('a crash after a stage does not undo it', () => assert.strictEqual(run('crash').progress().stage, 1));
   await t('old samples are pruned so the file stays small', () => { const c = run('honest'); assert(c.data.samples.length <= 25, 'kept ' + c.data.samples.length); });
   await t('an erroring source is recorded and does not crash or add samples', () => {

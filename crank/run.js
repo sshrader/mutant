@@ -16,7 +16,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
     const crank = createCrank({ id: arg('id', arg('pool').slice(0, 12)), pathDef, source: src, store: fileStore(path.join(DATA, 'progress')) });
     const every = +arg('interval', 30);
     let seen = crank.progress().stage;
-    const go = () => { const p = crank.tick(Math.floor(Date.now() / 1000)); if (p.stage !== seen) { seen = p.stage; console.log('EVOLVED ->', p.stageName); } console.log(new Date().toISOString(), 'cap', p.lastCap, 'stage', p.stageName, '|', p.lastError || p.lastReason); };
+    const go = async () => { const p = await crank.tickAsync(Math.floor(Date.now() / 1000)); if (p.stage !== seen) { seen = p.stage; console.log('EVOLVED ->', p.stageName); } console.log(new Date().toISOString(), 'cap', p.lastCap, 'stage', p.stageName, '|', p.lastError || p.lastReason); };
     go(); setInterval(go, every * 1000); return;
   }
   const scenario = arg('scenario', 'honest'), step = +arg('step', 30), end = +arg('seconds', 3000);

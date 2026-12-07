@@ -25,10 +25,10 @@ function createCrank({ id, pathDef, source, store }) {
   let data = store.load(id) || { id, pathId: pathDef.id, state: E.newState(), samples: [], events: [], lastReason: 'waiting for the first stage window to fill' };
   const keepFrom = (now) => now - genome.holdSeconds - genome.maxGapSeconds;
 
-  function tick(now) {
-    let reading = null;
-    try { reading = source.read(now); } catch (e) { data.lastError = String(e.message || e); }
-    if (reading && Number.isFinite(reading.cap) && Number.isFinite(reading.liquidity)) {
+  // Takes the reading (or the error from taking it) and does the rest. A source may be sync (tests, mock) or async (the chain): use tick or tickAsync.
+  function ingest(now, reading, err) {
+    if (err) data.lastError = String(err.message || err);
+    else if (reading && Number.isFinite(reading.cap) && Number.isFinite(reading.liquidity)) {
       delete data.lastError;
       data.samples.push({ t: now, cap: reading.cap, liquidity: reading.liquidity });
     } else if (reading) data.lastError = 'the price source returned a bad reading: ' + JSON.stringify(reading);
@@ -47,6 +47,17 @@ function createCrank({ id, pathDef, source, store }) {
     store.save(id, data);
     return progress();
   }
+  function tick(now) {
+    let reading = null, err = null;
+    try { reading = source.read(now); } catch (e) { err = e; }
+    if (reading && typeof reading.then === 'function') { reading.catch(() => {}); throw new Error('this price source is async: use tickAsync'); }
+    return ingest(now, reading, err);
+  }
+  async function tickAsync(now) {
+    let reading = null, err = null;
+    try { reading = await source.read(now); } catch (e) { err = e; }
+    return ingest(now, reading, err);
+  }
 
   function progress() {
     const s = data.state.stage, last = data.samples[data.samples.length - 1] || null, next = genome.stages[s + 1] || null;
@@ -58,7 +69,7 @@ function createCrank({ id, pathDef, source, store }) {
       vestedFraction: E.vested(genome, data.state), sampleCount: data.samples.length
     };
   }
-  return { tick, progress, genome, get data() { return data; } };
+  return { tick, tickAsync, progress, genome, get data() { return data; } };
 }
 
 module.exports = { createCrank, fileStore, memoryStore, safeId };
