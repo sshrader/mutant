@@ -14,7 +14,7 @@ const readWitness = (id) => { try { return JSON.parse(fs.readFileSync(path.join(
 const escx = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const jobByMint = (mint) => Object.values(readJobs()).find((j) => j.mint === mint) || null;
-const pathOf = (job) => { try { const all = E.loadPaths(); return all.find((p) => p.id === (job && job.pathId)) || all.find((p) => p.id === 'devnet-fast'); } catch (e) { return null; } };
+const pathOf = (job) => { try { const all = E.loadPaths(); return all.find((p) => p.id === (job && job.pathId)) || all.find((p) => p.id === NW.defaultPath()); } catch (e) { return null; } };
 const stageOf = (job) => { const pr = job && readProgress(job.id); return pr && pr.state ? pr.state.stage : 0; };
 const formOf = (job) => { const pd = pathOf(job); return G.formFor(stageOf(job), pd ? pd.stages.length : 4); };
 
@@ -77,11 +77,11 @@ function launchApi(req, res) {
     let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
     try {
       const lim = { maxBuySol: +process.env.LAUNCH_MAX_BUY_SOL || 0.5, maxPerDay: +process.env.LAUNCH_MAX_PER_DAY || 20, minRaise: 1, maxRaise: 10 };
-      const raiseSol = a.raiseSol === undefined ? 3 : +a.raiseSol, buySol = a.buySol === undefined ? 0 : +a.buySol;
-      if (!(raiseSol >= lim.minRaise && raiseSol <= lim.maxRaise)) throw new ApiErr(400, 'raiseSol must be between ' + lim.minRaise + ' and ' + lim.maxRaise + '.');
+      const fixed = NW.network() === 'mainnet' ? NW.MAINNET_RAISE() : null, raiseSol = a.raiseSol === undefined ? (fixed || 3) : +a.raiseSol, buySol = a.buySol === undefined ? 0 : +a.buySol;
+      if (fixed ? raiseSol !== fixed : !(raiseSol >= lim.minRaise && raiseSol <= lim.maxRaise)) throw new ApiErr(400, fixed ? 'raiseSol is fixed at ' + fixed + ' on mainnet.' : 'raiseSol must be between ' + lim.minRaise + ' and ' + lim.maxRaise + '.');
       if (!(buySol >= 0 && buySol <= lim.maxBuySol)) throw new ApiErr(400, 'buySol must be between 0 and ' + lim.maxBuySol + ' (LAUNCH_MAX_BUY_SOL).');
       if (a.creator !== undefined && !MINT_RE.test(String(a.creator))) throw new ApiErr(400, 'creator is not a wallet address.');
-      const pathId = String(a.pathId || 'devnet-fast'); if (!E.loadPaths().some((x) => x.id === pathId && x.network === 'devnet')) throw new ApiErr(400, 'Unknown devnet evolution path.');
+      const pathId = String(a.pathId || NW.defaultPath()); if (!NW.livePaths().some((x) => x.id === pathId)) throw new ApiErr(400, 'Unknown ' + NW.network() + ' evolution path.');
       const today = new Date().toISOString().slice(0, 10); let c = { day: today, n: 0 }; try { c = JSON.parse(fs.readFileSync(launchDay(), 'utf8')); } catch (e) {}
       if (c.day !== today) c = { day: today, n: 0 };
       if (c.n >= lim.maxPerDay) throw new ApiErr(429, 'Daily launch limit reached (' + lim.maxPerDay + '). Raise LAUNCH_MAX_PER_DAY to allow more.');
@@ -115,6 +115,7 @@ function serveMeta(p, req, res) {
   });
   return true;
 }
+const NW = require('./lib/network.js');
 const FOUNDER = () => require('./lib/founder.js').current(DATA());
 const gnOf = (mint) => G.genomeFromMint(mint, { founder: !!FOUNDER() && mint === FOUNDER() }); // the pad's own flagship coin, shown on the home page
 const community = require('./lib/community.js');
@@ -162,7 +163,7 @@ const server = http.createServer((req, res) => {
       line(412, 30, '#9aa0c8', (st ? 'Reached at ' + stg.threshold + ' SOL market cap' : 'Launched'), '') +
       line(462, 26, '#7a7fa8', stg.unlock.title, '') +
       (wit ? line(512, 26, '#39ff88', wit.count + ' witness' + (wit.count === 1 ? '' : 'es') + ' holding at the moment', '') : '') +
-      line(584, 24, '#9d5cff', 'MUTANT  ·  tokens that evolve  ·  devnet', 'letter-spacing="3" font-weight="700"') + '</svg>';
+      line(584, 24, '#9d5cff', 'MUTANT  ·  tokens that evolve  ·  ' + NW.network(), 'letter-spacing="3" font-weight="700"') + '</svg>';
     res.writeHead(200, Object.assign({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=60', 'Access-Control-Allow-Origin': '*' }, HEAD)); return res.end(svg);
   }
   if (p === '/api/coins' && req.method === 'GET') {
@@ -177,7 +178,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/api/config' && req.method === 'GET') {
     // The browser needs the platform account (PLATFORM_ID) and, optionally, a private devnet RPC. No platform yet means the owner can create one from the page.
-    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER(), network: process.env.NETWORK === 'mainnet' ? 'mainnet' : 'devnet' });
+    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: NW.rpcPublic(), publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER(), network: NW.network(), platformAdmin: process.env.PLATFORM_ADMIN || null, raiseSol: NW.network() === 'mainnet' ? NW.MAINNET_RAISE() : 3, fixedRaise: NW.network() === 'mainnet', defaultPath: NW.defaultPath(), paths: NW.livePaths().map((x) => ({ id: x.id, name: x.name, holdSeconds: x.holdSeconds, thresholds: x.stages.map((s) => s.threshold) })) });
   }
   if (p === '/api/metadata' && req.method === 'POST') return createMetadata(req, res);
   if (p === '/api/launch' && req.method === 'POST') return launchApi(req, res);

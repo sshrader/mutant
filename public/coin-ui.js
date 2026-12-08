@@ -21,7 +21,7 @@
     var cur = p.stages[st], next = p.stages[st + 1], forms = function (i) { return G.formFor(i, n); };
     var pct = next && last ? Math.max(0, Math.min(100, Math.round((last.cap - cur.threshold) / (next.threshold - cur.threshold) * 100))) : (next ? 0 : 100);
     var ev = {}; data.progress.events.forEach(function (e) { ev[e.stage] = e.t; });
-    var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · devnet' + (data.founder ? ' · <span class="okc">founder coin</span>' : '') + '</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
+    var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · ' + (window.MUTANT_NET === 'mainnet' ? 'mainnet' : 'devnet') + (data.founder ? ' · <span class="okc">founder coin</span>' : '') + '</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
       '<div class="mono2 lmut">' + esc(mint) + '</div>' +
       '<div class="lrow" style="margin-top:14px">' + gn.traits.map(function (t) { return '<span class="pill" style="background:#15122b;color:var(--txt);border:1px solid var(--line2)">' + esc(t[0]) + ': ' + esc(t[1]) + '</span>'; }).join('') + '</div>' +
       metaBlock() +
@@ -43,7 +43,7 @@
           (done && i ? '<div class="lrow" style="justify-content:center;margin:8px 0 0"><a class="cardlink" target="_blank" rel="noopener" href="/card/' + esc(mint) + '/' + i + '.svg">Card</a><a class="cardlink" href="#" data-png="' + i + '">PNG</a></div>' : '') + '</div>';
       }).join('') + '</div></section>';
     h += '<section id="comm"></section>';
-    h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + '?cluster=devnet">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + '?cluster=devnet">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a> · <span id="openin"></span><br>' +
+    h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + (window.MUTANT_NET === 'mainnet' ? '' : '?cluster=devnet') + '">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + (window.MUTANT_NET === 'mainnet' ? '' : '?cluster=devnet') + '">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a> · <span id="openin"></span><br>' +
       'What the coin image does: the metadata the wallet reads is hosted by this site, so the picture can follow the coin\'s form. That is our word, not something the chain enforces.</div><pre id="clog" class="llog">Ready.</pre></section>';
     var keep = document.getElementById('clog') ? document.getElementById('clog').textContent : null;
     var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; if (window.OpenIn) OpenIn.mount(document.getElementById('openin'), mint, data.job.pool); drawTrade(); drawComm(keepTx);
@@ -63,8 +63,8 @@
   async function drawTrade() {
     var w = document.getElementById('cw'); if (!w) return;
     if (!L) { w.textContent = 'The trade code has not loaded.'; return; }
-    if (!addr) { w.innerHTML = provider() ? '<div class="lrow"><button type="button" class="p" id="cc">Connect wallet</button></div><div>Use a wallet set to devnet.</div>' : '<span class="warn">No Solana wallet found in this browser.</span>'; if (document.getElementById('cc')) document.getElementById('cc').onclick = connect; return; }
-    var bal = await L.balanceSol(addr).catch(function () { return null; });
+    if (!addr) { w.innerHTML = provider() ? '<div class="lrow"><button type="button" class="p" id="cc">Connect wallet</button></div><div>' + (window.MUTANT_NET === 'mainnet' ? 'Mainnet: real SOL.' : 'Use a wallet set to devnet.') + '</div>' : '<span class="warn">No Solana wallet found in this browser.</span>'; if (document.getElementById('cc')) document.getElementById('cc').onclick = connect; return; }
+    await window.MutantConfig; var bal = await L.balanceSol(addr).catch(function () { return null; });
     w.innerHTML = '<div class="mono2">' + esc(addr) + '</div><div>' + (bal === null ? '' : bal.toFixed(3) + ' SOL') + '</div><div class="lrow"><input id="bs" value="0.5" size="4" aria-label="SOL to buy"><button type="button" id="bb">Buy</button><select id="sp" aria-label="Share to sell"><option value="25">25%</option><option value="50">50%</option><option value="100" selected>100%</option></select><button type="button" id="sb">Sell</button></div>' +
       '<div class="lmut">Buy and sell only work before the coin graduates.</div>';
     document.getElementById('bb').onclick = function () { trade('buy'); };
@@ -73,7 +73,7 @@
   async function trade(kind) {
     if (busy) return; busy = true;
     try {
-      if (!platform) { var c = await (await fetch('/api/config')).json(); platform = c.platform; if (c.rpc) window.MUTANT_RPC = c.rpc; }
+      if (!platform) { var c = await window.MutantConfig; platform = c.platform; }
       if (!platform) throw new Error('The server has no PLATFORM_ID set yet.');
       var r = kind === 'buy' ? await L.buyMore({ wallet: wallet, user: addr, platform: platform, mint: mint, sol: +document.getElementById('bs').value }, step)
         : await L.sellMore({ wallet: wallet, user: addr, platform: platform, mint: mint, percent: +document.getElementById('sp').value }, step);
@@ -127,7 +127,7 @@
       '<div class="lmut" style="font-size:12.5px">Paid from your wallet, split by the shares above. Wallets whose share is under 0.001 SOL are left out. Your wallet asks you to approve each batch of up to 15 payments.</div>';
     if (drop.drops && drop.drops.length) h += '<div style="margin-top:10px;font-size:13px;line-height:1.7">' + drop.drops.map(function (d) {
       return '<div>' + d.sol.toFixed(3) + ' SOL to ' + d.recipients + ' wallet' + (d.recipients === 1 ? '' : 's') + ' by <span class="mono2">' + esc(d.funder) + '</span> · ' + (d.paid === d.batches ? '<span class="okc">paid</span>' : d.paid + ' of ' + d.batches + ' paid') +
-        d.sigs.map(function (g, i) { return ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + esc(g) + '?cluster=devnet">tx' + (i + 1) + '</a>'; }).join('') +
+        d.sigs.map(function (g, i) { return ' <a target="_blank" rel="noopener" href="https://explorer.solana.com/tx/' + esc(g) + (window.MUTANT_NET === 'mainnet' ? '' : '?cluster=devnet') + '">tx' + (i + 1) + '</a>'; }).join('') +
         (d.mine && d.paid < d.batches && !dropBusy ? ' <a class="cardlink" href="#" data-finish="' + esc(d.id) + '">Finish</a>' : '') + '</div>'; }).join('') + '</div>';
     return h + '</div>';
   }

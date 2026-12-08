@@ -29,6 +29,11 @@ One-time setup, by the site owner: open the site, connect the wallet that should
 | `DEVNET_RPC_PUBLIC` | optional RPC the browser should use (avoid a key you cannot expose) |
 | `PUBLIC_URL` | the site's https address, used in the platform's metadata |
 | `DATA_DIR` | a volume path, to keep the coin list and progress across redeploys |
+| `NETWORK` | `mainnet` turns mainnet on (mainnet LaunchLab program, mainnet Raydium API, the `mainnet-standard` path, no airdrop). Anything else is devnet |
+| `RPC_URL` | **mainnet only.** A private mainnet RPC for the server. A devnet server ignores it, and a mainnet server refuses to start work without it |
+| `RPC_PUBLIC` | **mainnet only.** The RPC address sent to browsers. Use a separate, domain-restricted key; never the `RPC_URL` key |
+| `PLATFORM_ADMIN` | the wallet allowed to create the platform account (the page refuses any other wallet) |
+| `MAINNET_RAISE_SOL` | the fixed raise target for every mainnet coin (default 85, the standard curve the mainnet path is built for) |
 | `LAUNCH_API_KEY` | optional: turns on `POST /api/launch` (off without it). Callers send it as the `x-api-key` header |
 | `LAUNCHER_KEY` | optional: a hot wallet's secret key (base58 or the solana-keygen JSON array). Only needed if the server should sign launches itself. Keep little SOL in it |
 | `LAUNCH_MAX_BUY_SOL`, `LAUNCH_MAX_PER_DAY` | optional caps on the first buy (default 0.5 SOL) and on API launches per day (default 20) |
@@ -64,3 +69,11 @@ Every transaction passes the same guard as the launch page (create this one coin
 The founder coin (`FOUNDER_MINT`) is drawn as its own species, Patient Zero: a gold and prismatic orb inside a double helix, with a seven-spike crown, a halo and orbiting satellites, and it still grows through all five forms. Ordinary coins can never get this species; it is only used when the server says a coin is the founder.
 
 The coin page and the launch page's coin box have an **Open in…** dropdown: GMGN, Dexscreener, Birdeye, Raydium LaunchLab, Solana Explorer and Solscan. On devnet the first four are greyed out ("mainnet only"), because those sites cannot see devnet coins. `/api/config` reports `network` (`NETWORK=mainnet` flips it once the mainnet switch is built; it is `devnet` otherwise).
+
+## Mainnet
+
+`NETWORK=mainnet` switches the browser and the server together: the mainnet LaunchLab program (`LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj`), Raydium's mainnet API, mainnet explorer links, and no airdrop. Each network reads only its own variables (`DEVNET_RPC_URL` and `DEVNET_RPC_PUBLIC` on devnet, `RPC_URL` and `RPC_PUBLIC` on mainnet), and the server checks the RPC's genesis hash against `NETWORK` before it registers or builds anything.
+
+Every mainnet coin uses one curve (1B supply, 793.1M sold, 85 SOL raise, starting near 28 SOL market cap) and the `mainnet-standard` path: mutations at 60, 150 and 300 SOL market cap, a 15 minute hold, at least 5 SOL raised, and a day to vote at the last stage. All three mutations happen before the curve fills (300 SOL cap is about 68 SOL raised). **These numbers are proposed defaults and have not been run.** Evolution after graduation is still not built.
+
+To create the mainnet platform: deploy with `NETWORK=mainnet`, `PLATFORM_ID` empty and `PLATFORM_ADMIN` set, connect the admin wallet on the Launch page, press "Set up the platform", and put the printed `PLATFORM_ID` in the server's variables. The platform fee (25 bps), creator fee (50 bps) and the burn of all graduation liquidity are set at that moment.

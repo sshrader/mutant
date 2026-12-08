@@ -1,19 +1,21 @@
-// Browser side of Mutant: one launch from the connected wallet on Raydium LaunchLab (devnet). Modelled on SpamPad's src/launch.js
+// Browser side of Mutant: one launch from the connected wallet on Raydium LaunchLab (devnet or mainnet, see net.js). Modelled on SpamPad's src/launch.js
 // and AnonPay's createCoinLaunchLab. NOT RUN YET. Bundled to public/launch.js by build.mjs as window.MutantLaunch.
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL, SystemProgram, Transaction } from '@solana/web3.js';
 import { NATIVE_MINT, createCloseAccountInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { Raydium, TxVersion, DEV_API_URLS, DEVNET_PROGRAM_ID, LaunchpadPool, getPdaLaunchpadConfigId, getPdaLaunchpadPoolId, getPdaPlatformId } from '@raydium-io/raydium-sdk-v2';
+import { Raydium, TxVersion, LaunchpadPool, getPdaLaunchpadConfigId, getPdaLaunchpadPoolId, getPdaPlatformId } from '@raydium-io/raydium-sdk-v2';
 import BN from 'bn.js';
 import { checkLaunchTx, checkClaimTx } from './guard.js';
 import { vaultPair, withUpgradedVaults } from './vaults.js';
-import { PUBLIC_DEVNET, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend } from './common.js';
+import { PUBLIC_DEVNET, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend, config } from './common.js';
+import { net, isMain, launchProgram, rayOpts } from './net.js';
 
-export const programId = () => DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM.toBase58();
+export const programId = () => launchProgram().toBase58();
 const COST = 0.04; // rough rent and network fees for one launch, in SOL
 const n = (b) => Number(b.toString());
 
-export async function balanceSol(address) { const { conn } = await open('devnet'); return (await conn.getBalance(new PublicKey(address))) / LAMPORTS_PER_SOL; }
+export async function balanceSol(address) { const { conn } = await open(net()); return (await conn.getBalance(new PublicKey(address))) / LAMPORTS_PER_SOL; }
 export async function airdrop(address, sol) {
+  if (isMain()) throw new Error('There is no airdrop on mainnet.');
   const conn = new Connection(PUBLIC_DEVNET, 'confirmed'); // the faucet lives on the public server
   const latest = await conn.getLatestBlockhash('confirmed');
   const sig = await conn.requestAirdrop(new PublicKey(address), (sol || 1) * LAMPORTS_PER_SOL);
@@ -21,7 +23,7 @@ export async function airdrop(address, sol) {
   return sig;
 }
 function loadRaydium(cfg, conn, owner) {
-  return Raydium.load({ connection: conn, owner, cluster: 'devnet', disableFeatureCheck: true, disableLoadToken: true, blockhashCommitment: 'confirmed', urlConfigs: DEV_API_URLS });
+  return Raydium.load({ connection: conn, owner, ...rayOpts(), disableFeatureCheck: true, disableLoadToken: true, blockhashCommitment: 'confirmed' });
 }
 
 // Wallet approval for a list of transactions: all at once when the wallet can, else one by one. A fresh blockhash is set just before asking.
@@ -59,7 +61,7 @@ async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
   });
   const sigs = [];
   for (let i = 0; i < signed.length; i++) {
-    const sig = await phase(step, label + (signed.length > 1 ? ' (' + (i + 1) + ' of ' + signed.length + ')' : ''), async (done) => { const s = await sendAndPoll(conn, signed[i].serialize(), latest.lastValidBlockHeight); done('ok', 'Confirmed', explorerTx({ explorer: 'devnet' }, s)); return s; });
+    const sig = await phase(step, label + (signed.length > 1 ? ' (' + (i + 1) + ' of ' + signed.length + ')' : ''), async (done) => { const s = await sendAndPoll(conn, signed[i].serialize(), latest.lastValidBlockHeight); done('ok', 'Confirmed', explorerTx(config(net()), s)); return s; });
     sigs.push(sig);
   }
   return sigs;
@@ -67,13 +69,13 @@ async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
 
 // wallet: the connected wallet (Phantom etc.). platform: the PLATFORM_ID address.
 export async function launchToken({ wallet, user, platform, name, symbol, uri = '', raiseSol = 3, buySol = 0 }, step) {
-  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform);
+  const userKey = new PublicKey(user), program = launchProgram(), platformKey = new PublicKey(platform);
   const { conn } = await phase(step, 'Network and wallet check', async (done) => {
-    const o = await open('devnet'), [plat, bal] = await Promise.all([o.conn.getAccountInfo(platformKey), o.conn.getBalance(userKey)]);
-    if (!plat || !plat.owner.equals(program)) throw new Error('The platform account was not found on devnet. Check PLATFORM_ID.');
+    const o = await open(net()), [plat, bal] = await Promise.all([o.conn.getAccountInfo(platformKey), o.conn.getBalance(userKey)]);
+    if (!plat || !plat.owner.equals(program)) throw new Error('The platform account was not found on ' + net() + '. Check PLATFORM_ID.');
     const need = buySol * 1.03 + COST;
-    if (bal / LAMPORTS_PER_SOL < need) throw new Error('This wallet has ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL and the launch needs about ' + need.toFixed(3) + ' SOL. Use the airdrop button or faucet.solana.com.');
-    done('ok', 'Devnet, ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL available');
+    if (bal / LAMPORTS_PER_SOL < need) throw new Error('This wallet has ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL and the launch needs about ' + need.toFixed(3) + ' SOL. '+(isMain()?'Add SOL to this wallet.':'Use the airdrop button or faucet.solana.com.')+'');
+    done('ok', (isMain() ? 'Mainnet, ' : 'Devnet, ') + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL available');
     return o;
   });
   const raydium = await loadRaydium({}, conn, userKey);
@@ -100,8 +102,8 @@ export async function launchToken({ wallet, user, platform, name, symbol, uri = 
 }
 
 export async function buyMore({ wallet, user, platform, mint, sol }, step) {
-  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
-  const { conn } = await open('devnet'), raydium = await loadRaydium({}, conn, userKey), lamports = new BN(Math.round(sol * LAMPORTS_PER_SOL));
+  const userKey = new PublicKey(user), program = launchProgram(), platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
+  const { conn } = await open(net()), raydium = await loadRaydium({}, conn, userKey), lamports = new BN(Math.round(sol * LAMPORTS_PER_SOL));
   await raydium.account.fetchWalletTokenAccounts().catch(() => null);
   const out = await raydium.launchpad.buyToken({ programId: program, mintA: mintKey, slippage: new BN(500), txVersion: TxVersion.V0, buyAmount: lamports });
   const txs = out.transactions || (out.transaction ? [out.transaction] : []);
@@ -112,8 +114,8 @@ export async function buyMore({ wallet, user, platform, mint, sol }, step) {
 // Sells a share of the connected wallet's tokens of this coin back to the curve. Only works before the coin graduates.
 export async function sellMore({ wallet, user, platform, mint, percent }, step) {
   if (!(percent > 0 && percent <= 100)) throw new Error('Pick a share to sell between 1 and 100%.');
-  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
-  const { conn } = await open('devnet');
+  const userKey = new PublicKey(user), program = launchProgram(), platformKey = new PublicKey(platform), mintKey = new PublicKey(mint);
+  const { conn } = await open(net());
   const accts = await conn.getParsedTokenAccountsByOwner(userKey, { mint: mintKey });
   const total = accts.value.reduce((a, x) => a + BigInt(x.account.data.parsed.info.tokenAmount.amount), 0n);
   if (total === 0n) throw new Error('This wallet holds none of this coin.');
@@ -131,9 +133,10 @@ export async function sellMore({ wallet, user, platform, mint, percent }, step) 
 
 // One-time setup by the site owner: creates Mutant's own LaunchLab platform account, so the platform fee goes to the signing wallet.
 // Returns the address to set as PLATFORM_ID.
-export async function createPlatform({ wallet, user, web, img, feeBps = 25, creatorFeeBps = 50 }, step) {
-  const { cfg, conn } = await open('devnet');
-  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformId = getPdaPlatformId(program, userKey).publicKey;
+export async function createPlatform({ wallet, user, web, img, feeBps = 25, creatorFeeBps = 50, admin }, step) {
+  if (admin && admin !== user) throw new Error('Only the platform admin wallet (' + admin + ') may create the platform. Connect that wallet.');
+  const { cfg, conn } = await open(net());
+  const userKey = new PublicKey(user), program = launchProgram(), platformId = getPdaPlatformId(program, userKey).publicKey;
   if (await conn.getAccountInfo(platformId)) { step('Platform')('ok', 'This wallet already has a platform account'); return platformId.toBase58(); }
   const raydium = await loadRaydium(cfg, conn, userKey);
   const cpmm = await raydium.api.getCpmmConfigs(), first = cpmm.find((c) => c.index === 0) || cpmm[0];
@@ -152,7 +155,7 @@ export async function createPlatform({ wallet, user, web, img, feeBps = 25, crea
 // Sends one batch of plain SOL transfers (made by the server's drop plan) from the connected wallet. The transaction holds nothing else,
 // and this checks the amounts against the plan before asking the wallet. Returns the signature.
 export async function dropSol({ wallet, user, transfers, label = 'Drop' }, step) {
-  const userKey = new PublicKey(user), { cfg, conn } = await open('devnet');
+  const userKey = new PublicKey(user), { cfg, conn } = await open(net());
   if (!transfers.length || transfers.length > 15) throw new Error('A batch holds between 1 and 15 transfers.');
   const total = transfers.reduce((a, t) => a + t.lamports, 0), bal = await conn.getBalance(userKey);
   if (bal < total + 20000) throw new Error('This wallet has ' + (bal / LAMPORTS_PER_SOL).toFixed(3) + ' SOL and this batch needs ' + (total / LAMPORTS_PER_SOL).toFixed(3) + ' SOL plus a small fee.');
@@ -164,8 +167,8 @@ export async function dropSol({ wallet, user, transfers, label = 'Drop' }, step)
 // Fee claims. Raydium keeps fees in vaults until they are claimed. The creator claim sweeps the connected wallet's creator fees across all
 // its launches; the platform claim only works from the platform's fee wallet. Both pay into a wrapped SOL account, which is unwrapped after.
 async function claimFlow(kind, { wallet, user, platform }, step) {
-  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform || user);
-  const { cfg, conn } = await open('devnet'), raydium = await loadRaydium({}, conn, userKey), before = await conn.getBalance(userKey);
+  const userKey = new PublicKey(user), program = launchProgram(), platformKey = new PublicKey(platform || user);
+  const { cfg, conn } = await open(net()), raydium = await loadRaydium({}, conn, userKey), before = await conn.getBalance(userKey);
   const out = kind === 'platform'
     ? await raydium.launchpad.claimVaultPlatformFee({ programId: program, platformId: platformKey, mintB: NATIVE_MINT, claimFeeWallet: userKey, txVersion: TxVersion.V0 })
     : await raydium.launchpad.claimCreatorFee({ programId: program, mintB: NATIVE_MINT, txVersion: TxVersion.V0 });

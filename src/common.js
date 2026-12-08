@@ -1,12 +1,14 @@
 // Network access, step logging and transaction sending (copied from SpamPad's src/common.js, devnet only).
 import { Connection } from '@solana/web3.js';
+import { net } from './net.js';
 
 // A private RPC is reached through this site's own /api/rpc/..., so its address stays on the server. Mainnet always goes that way;
 // devnet does when the page says the server has a devnet RPC (MUTANT_DEVNET_PROXY), and otherwise uses the public one.
 export const PUBLIC_DEVNET = 'https://api.devnet.solana.com';
 const CLUSTERS = {
-  // Mutant is devnet only for now. A private devnet RPC can be set with MUTANT_RPC on the page (from /api/config).
-  devnet: { label: 'Devnet', rpc: () => globalThis.MUTANT_RPC || PUBLIC_DEVNET, explorer: 'devnet' }
+  // The RPC address comes from /api/config (the server's DEVNET_RPC_PUBLIC or RPC_PUBLIC) and lands in MUTANT_RPC.
+  devnet: { label: 'Devnet', rpc: () => globalThis.MUTANT_RPC || PUBLIC_DEVNET, explorer: 'devnet' },
+  mainnet: { label: 'Mainnet', mainnet: true, explorer: '', rpc: () => { if (!globalThis.MUTANT_RPC) throw new Error('This site has no mainnet RPC set (RPC_PUBLIC), so nothing was sent.'); return globalThis.MUTANT_RPC; } }
 };
 const MAINNET_GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 
@@ -29,6 +31,7 @@ export function config(cluster) {
   if (!base) throw new Error('Unknown network: ' + cluster);
   return Object.assign({}, base, { rpc: base.rpc() });
 }
+export const explorerCluster = () => (net() === 'mainnet' ? '' : '?cluster=devnet');
 export const explorerTx = (cfg, sig) => 'https://explorer.solana.com/tx/' + sig + (cfg.explorer ? '?cluster=' + cfg.explorer : '');
 
 // Connects and refuses to continue if the RPC is not the network the page says it is.

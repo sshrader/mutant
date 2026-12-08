@@ -1,0 +1,79 @@
+{
+  "id": "mainnet-standard",
+  "name": "Mainnet standard",
+  "summary": "Four forms for a standard LaunchLab curve (1B supply, 793.1M sold, 85 SOL raise, starting near 28 SOL market cap). A coin must stay above a stage line for 15 minutes, and holders have a day to vote at the last stage.",
+  "unit": "SOL",
+  "network": "mainnet",
+  "sampleCap": 150,
+  "holdSeconds": 900,
+  "minLiquidity": 5,
+  "maxGapSeconds": 120,
+  "minFractionAbove": 0.9,
+  "creatorTranches": [
+    0.1,
+    0.2,
+    0.3,
+    0.4
+  ],
+  "stages": [
+    {
+      "name": "Base",
+      "threshold": 0,
+      "tagline": "A new token is born.",
+      "unlock": {
+        "type": "launch",
+        "title": "Core token launched",
+        "desc": "Launches with the roadmap committed on-chain.",
+        "ships": true
+      }
+    },
+    {
+      "name": "Mutation I",
+      "threshold": 60,
+      "tagline": "DNA unlocked. New powers emerge.",
+      "unlock": {
+        "type": "event",
+        "title": "First event and Witness badge",
+        "desc": "The mutation is announced on the live feed with a shareable card, and every wallet holding the coin at that moment is recorded as a Witness.",
+        "ships": true
+      }
+    },
+    {
+      "name": "Mutation II",
+      "threshold": 150,
+      "tagline": "Evolution accelerates.",
+      "unlock": {
+        "type": "holders",
+        "title": "Holder room and drop ledger",
+        "desc": "A private room opens for holders. A drop ledger shows who shares a reward: only wallets that held through Phase 1 and Phase 2. Anyone signed in can pay a drop from their own wallet; nothing is held in escrow.",
+        "ships": "partial"
+      }
+    },
+    {
+      "name": "Mutation III",
+      "threshold": 300,
+      "tagline": "The final form.",
+      "unlock": {
+        "type": "governance",
+        "title": "The vote and the vesting schedule",
+        "desc": "Holders at Phase 3 vote on where the pool goes. The creator's vesting tranches are shown as a schedule; custody is not enforced on chain yet.",
+        "ships": "partial",
+        "options": [
+          {
+            "id": "burn",
+            "label": "Buy back and burn"
+          },
+          {
+            "id": "holders",
+            "label": "Share with holders"
+          },
+          {
+            "id": "creator",
+            "label": "Grant to the creator"
+          }
+        ]
+      }
+    }
+  ],
+  "voteSeconds": 86400
+}

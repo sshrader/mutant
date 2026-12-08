@@ -1,4 +1,6 @@
 // One shared wallet connection for every page. Renders the sidebar button and tells the page code when the wallet changes.
+// The site's settings, fetched once. MUTANT_NET and MUTANT_RPC are set from it before any wallet code runs; await window.MutantConfig first.
+window.MutantConfig = fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) { window.MUTANT_NET = c.network === 'mainnet' ? 'mainnet' : 'devnet'; if (c.rpc) window.MUTANT_RPC = c.rpc; return c; }).catch(function () { window.MUTANT_NET = 'devnet'; return { network: 'devnet' }; });
 (function () {
   var cur = { wallet: null, addr: null }, box = null;
   function provider() { return window.phantom && window.phantom.solana || window.solana; }
@@ -8,7 +10,7 @@
   var hooked = false;
   function hook(p) { if (hooked || !p.on) return; hooked = true; p.on('disconnect', function () { set(null, null); }); p.on('accountChanged', function (pk) { set(pk ? p : null, pk); }); }
   async function connect() {
-    var p = provider(); if (!p) { alert('No Solana wallet found in this browser. Install Phantom or Solflare and set it to devnet.'); return; }
+    var p = provider(); if (!p) { alert('No Solana wallet found in this browser. Install Phantom or Solflare.'); return; }
     try { var r = await p.connect(); hook(p); set(p, r.publicKey); } catch (e) { /* cancelled */ }
   }
   function disconnect() { var p = cur.wallet; try { p && p.disconnect(); } catch (e) {} set(null, null); }
@@ -28,7 +30,7 @@
 
 // The network label (sidebar pill, home hero tag, footer note) follows /api/config, so devnet says "Devnet test" and mainnet says "Beta".
 (function () {
-  fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+  window.MutantConfig.then(function (c) {
     var dev = c.network !== 'mainnet', text = dev ? 'Devnet test' : 'Beta';
     document.querySelectorAll('.net').forEach(function (e) { e.textContent = text; });
     var tag = document.querySelector('.l .tag'); if (tag && /beta|concept/i.test(tag.textContent)) tag.textContent = text;

@@ -254,5 +254,28 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     assert.strictEqual(F.current(dir, { FOUNDER_WALLET: 'WalletB' }), null, 'a different wallet variable does not inherit the old pick');
     assert.strictEqual(F.current(dir, {}), null, 'no variables, no founder');
   });
+  await t('NETWORK: each network reads only its own variables, mainnet paths are SOL paths, config and launch API follow the network', async () => {
+    const NWm = require('../lib/network.js'), keep = Object.assign({}, process.env);
+    try {
+      delete process.env.NETWORK; process.env.RPC_URL = 'https://mainnet.example/key'; process.env.RPC_PUBLIC = 'https://pub.example/key'; process.env.DEVNET_RPC_URL = 'https://dev.example'; process.env.DEVNET_RPC_PUBLIC = 'https://devpub.example';
+      assert.strictEqual(NWm.network(), 'devnet'); assert.strictEqual(NWm.rpcServer(), 'https://dev.example', 'a devnet server never uses the mainnet RPC_URL'); assert.strictEqual(NWm.rpcPublic(), 'https://devpub.example');
+      assert.deepStrictEqual(NWm.livePaths().map((p) => p.id).sort(), ['devnet-fast', 'devnet-test']); assert.strictEqual(NWm.defaultPath(), 'devnet-fast');
+      process.env.NETWORK = 'mainnet';
+      assert.strictEqual(NWm.rpcServer(), 'https://mainnet.example/key'); assert.strictEqual(NWm.rpcPublic(), 'https://pub.example/key');
+      assert.deepStrictEqual(NWm.livePaths().map((p) => p.id), ['mainnet-standard'], 'the USD concept paths are not live'); assert.strictEqual(NWm.defaultPath(), 'mainnet-standard');
+      const mp = NWm.livePaths()[0]; assert.strictEqual(mp.unit, 'SOL'); assert(mp.stages.every((s, i) => i === 0 || s.threshold > mp.stages[i - 1].threshold)); assert(mp.holdSeconds >= 600, 'a real hold time');
+      delete process.env.RPC_URL; assert.throws(() => NWm.rpcServer(), /RPC_URL/, 'mainnet refuses to start without its own RPC');
+      process.env.RPC_URL = 'https://mainnet.example/key'; process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.LAUNCH_API_KEY = 'k'; process.env.PLATFORM_ADMIN = 'AdminWallet1111111111111111111111111111111111';
+      const server = require('../server.js'); const seen = []; server.launchFn = async (o) => { seen.push(o); return { mode: 'unsigned', mint: 'M'.repeat(44), pool: 'P'.repeat(44), transactions: [] }; };
+      await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+      const call = (m, p, b, key) => new Promise((r) => { const q = http.request({ port, path: p, method: m, headers: key ? { 'x-api-key': key } : {} }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r({ s: res.statusCode, b: JSON.parse(x) })); }); q.end(b ? JSON.stringify(b) : undefined); });
+      const cfg = (await call('GET', '/api/config')).b; assert.strictEqual(cfg.network, 'mainnet'); assert.strictEqual(cfg.rpc, 'https://pub.example/key'); assert.strictEqual(cfg.raiseSol, 85); assert.strictEqual(cfg.fixedRaise, true); assert.strictEqual(cfg.platformAdmin, process.env.PLATFORM_ADMIN); assert.deepStrictEqual(cfg.paths.map((p) => p.id), ['mainnet-standard']);
+      assert(!JSON.stringify(cfg).includes('mainnet.example/key'), 'the private RPC address is never sent to browsers');
+      assert.strictEqual((await call('POST', '/api/launch', { name: 'A', symbol: 'A', raiseSol: 3 }, 'k')).s, 400, 'the raise is fixed on mainnet');
+      assert.strictEqual((await call('POST', '/api/launch', { name: 'A', symbol: 'A', pathId: 'devnet-fast' }, 'k')).s, 400, 'a devnet path is refused on mainnet');
+      const ok = await call('POST', '/api/launch', { name: 'A', symbol: 'A' }, 'k'); assert.strictEqual(ok.s, 201); assert.strictEqual(seen[0].raiseSol, 85); assert.strictEqual(seen[0].pathId, 'mainnet-standard');
+      server.close(); delete server.launchFn;
+    } finally { for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k]; Object.assign(process.env, keep); }
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

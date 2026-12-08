@@ -8,17 +8,28 @@ function step(label){say(label);return function(state,detail){say('  '+(state===
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function provider(){return window.phantom&&window.phantom.solana||window.solana}
 function plat(){return cfg.platform||platform}
+function mainnet(){return cfg.network==='mainnet'}
+// Texts and fields that depend on the network: mainnet has no airdrop, a fixed raise target and its own evolution path.
+function applyNet(){
+  var sub=$('launchsub'),raise=$('raise'),sel=$('pathsel'),note=$('pathnote');
+  if(cfg.paths&&cfg.paths.length&&sel){sel.innerHTML=cfg.paths.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' (hold '+(p.holdSeconds>=120?Math.round(p.holdSeconds/60)+' min':p.holdSeconds+' s')+')</option>'}).join('');sel.value=cfg.defaultPath||sel.value}
+  if(mainnet()){
+    if(sub)sub.textContent='Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. This is mainnet: it uses real SOL.';
+    if(raise){raise.value=String(cfg.raiseSol);raise.readOnly=true}
+    var p=(cfg.paths||[])[0];if(note)note.textContent='Every coin launches on the standard curve with a '+cfg.raiseSol+' SOL raise.'+(p?' It mutates at '+p.thresholds.slice(1).join(' / ')+' SOL market cap, and has to stay above each line for '+Math.round(p.holdSeconds/60)+' minutes.':'');
+  }
+}
 async function drawWallet(){
   var w=$('w');if(!w)return;
   if(!L){w.innerHTML='<span class="warn">The launch code has not loaded. If this is a fresh deploy, the build may have failed.</span>';return}
-  if(!addr){w.innerHTML=provider()?'<div class="lrow"><button type="button" class="p" id="cw">Connect wallet</button></div><div class="lmut">Use a wallet set to <b>devnet</b>. Launching from your main wallet puts its address on the coin.</div>':'<span class="warn">No Solana wallet found in this browser. Install Phantom or Solflare.</span>';
+  if(!addr){w.innerHTML=provider()?'<div class="lrow"><button type="button" class="p" id="cw">Connect wallet</button></div><div class="lmut">'+(mainnet()?'This is <b>mainnet</b>: real SOL. Launching from your main wallet puts its address on the coin.':'Use a wallet set to <b>devnet</b>. Launching from your main wallet puts its address on the coin.')+'</div>':'<span class="warn">No Solana wallet found in this browser. Install Phantom or Solflare.</span>';
     if($('cw'))$('cw').onclick=connect;updateGo();return}
   var bal=await L.balanceSol(addr).catch(function(){return null});
-  var h='<div class="mono2"><b>'+esc(addr)+'</b></div><div>'+(bal===null?'balance unavailable':bal.toFixed(3)+' SOL')+'</div><div class="lrow"><button type="button" id="air">Airdrop 1 SOL</button><button type="button" id="ref">Refresh</button><button type="button" id="dis">Disconnect</button></div>'+
-   '<div class="lmut">Devnet SOL: the Airdrop button, or <a target="_blank" rel="noopener" href="https://faucet.solana.com">faucet.solana.com</a>. In Phantom set Settings, Developer Settings, Testnet Mode. About 1 SOL is plenty.</div>';
-  if(!cfg.platform)h+='<div class="lrow"><button type="button" id="mkp">'+(platform?'Platform ready':'Set up the platform (site owner, once)')+'</button></div><div class="lmut">'+(platform?'Set <b>PLATFORM_ID='+esc(platform)+'</b> on the server so everyone launches under it. Until then it works for you only.':'No platform is set on the server yet. Creating one makes your wallet the platform admin and fee wallet.')+'</div>';
+  var h='<div class="mono2"><b>'+esc(addr)+'</b></div><div>'+(bal===null?'balance unavailable':bal.toFixed(3)+' SOL')+'</div><div class="lrow">'+(mainnet()?'':'<button type="button" id="air">Airdrop 1 SOL</button>')+'<button type="button" id="ref">Refresh</button><button type="button" id="dis">Disconnect</button></div>'+
+   (mainnet()?'':'<div class="lmut">Devnet SOL: the Airdrop button, or <a target="_blank" rel="noopener" href="https://faucet.solana.com">faucet.solana.com</a>. In Phantom set Settings, Developer Settings, Testnet Mode. About 1 SOL is plenty.</div>');
+  if(!cfg.platform)h+='<div class="lrow"><button type="button" id="mkp">'+(platform?'Platform ready':'Set up the platform (site owner, once)')+'</button></div><div class="lmut">'+(platform?'Set <b>PLATFORM_ID='+esc(platform)+'</b> on the server so everyone launches under it. Until then it works for you only.':'No platform is set on the server yet. Creating one makes your wallet the platform admin and fee wallet.')+(cfg.platformAdmin&&addr!==cfg.platformAdmin?' <b class="bad">This is not the admin wallet ('+esc(cfg.platformAdmin.slice(0,4)+'…'+cfg.platformAdmin.slice(-4))+'). Connect that wallet to create the platform.</b>':'')+'</div>';
   w.innerHTML=h;
-  $('air').onclick=async function(){this.disabled=true;try{await L.airdrop(addr,1);say('airdrop ok')}catch(e){say('ERROR airdrop: '+e.message+' (use the faucet link)')}drawWallet()};
+  if($('air'))$('air').onclick=async function(){this.disabled=true;try{await L.airdrop(addr,1);say('airdrop ok')}catch(e){say('ERROR airdrop: '+e.message+' (use the faucet link)')}drawWallet()};
   $('ref').onclick=drawWallet;
   $('dis').onclick=function(){window.MutantWallet.disconnect()};
   if($('mkp'))$('mkp').onclick=makePlatform;
@@ -28,7 +39,7 @@ function connect(){return window.MutantWallet.connect()}
 window.addEventListener('mutant-wallet',function(e){wallet=e.detail.wallet;addr=e.detail.addr;drawWallet()});
 async function makePlatform(){
   this.disabled=true;
-  try{var id=await L.createPlatform({wallet:wallet,user:addr,web:cfg.publicUrl||location.origin,img:(cfg.publicUrl||location.origin)+'/favicon.svg'},step);platform=id;say('PLATFORM_ID='+id)}
+  try{var id=await L.createPlatform({admin:cfg.platformAdmin||undefined,wallet:wallet,user:addr,web:cfg.publicUrl||location.origin,img:(cfg.publicUrl||location.origin)+'/favicon.svg'},step);platform=id;say('PLATFORM_ID='+id)}
   catch(e){say('ERROR '+e.message)}drawWallet()}
 
 // ---- the coin details form: logo drop zone, live preview, links ----
@@ -83,8 +94,8 @@ async function go(){
     if(f){if(f.size>3*1024*1024)throw new Error('Image is over 3 MB.');image=await new Promise(function(ok,no){var fr=new FileReader();fr.onload=function(){ok(fr.result)};fr.onerror=function(){no(new Error('Could not read the image'))};fr.readAsDataURL(f)})}
     var mr=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value.trim(),symbol:$('symbol').value.trim(),description:$('desc').value.trim(),website:$('website').value.trim(),twitter:$('twitter').value.trim(),telegram:$('telegram').value.trim(),image:image})}),meta=await mr.json();
     if(!mr.ok)throw new Error(meta.error||'Could not save the coin details');
-    var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:+$('raise').value,buySol:+$('buy').value},step);
-    say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
+    var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:mainnet()?cfg.raiseSol:+$('raise').value,buySol:+$('buy').value},step);
+    say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(!mainnet()&&r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
     coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim(),pathId:$('pathsel').value,metaId:meta.id};ls('mutant.coin',JSON.stringify(coin));
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
     say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
@@ -97,7 +108,7 @@ async function drawCoin(){
   el.innerHTML='<div class="box hud lbox"><b>'+esc(coin.name)+' ($'+esc(coin.symbol)+')</b><div class="mono2 lmut">'+esc(coin.mint)+'</div><div class="stage">'+bars+'</div>'+
    (p&&p.state?'Stage <b>'+NAMES[st]+'</b> · cap '+(last?last.cap.toFixed(3):'?')+' SOL · liquidity '+(last?last.liquidity.toFixed(2):'?')+' SOL<br><span class="'+(p.lastError?'bad':'lmut')+'">'+esc(p.lastError||p.lastReason)+'</span>':'<span class="lmut">waiting for the first reading…</span>')+
    '<div class="lrow"><input id="bs" value="0.5" size="4" aria-label="SOL to buy"><button type="button" id="bb">Buy SOL of it</button><select id="sp" aria-label="Share to sell"><option value="25">25%</option><option value="50">50%</option><option value="100" selected>100%</option></select><button type="button" id="sb">Sell</button><span id="openin"></span><a class="lmut" href="/coin/'+esc(coin.mint)+'">coin page</a></div>'+
-   '<div class="lmut">Buy to push the market cap past 2 SOL and keep it there for the hold time (60 s fast, 5 min test) to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet). Sell returns SOL to your wallet; it only works before the coin graduates.</div></div>';
+   '<div class="lmut">'+(mainnet()?'A coin mutates when its market cap crosses a stage line and stays above it for the hold time. Sell returns SOL to your wallet; it only works before the coin graduates, and evolution after graduation is not built yet.':'Buy to push the market cap past 2 SOL and keep it there for the hold time (60 s fast, 5 min test) to mutate. Keep total buys under the raise target (the crank cannot read a graduated pool yet). Sell returns SOL to your wallet; it only works before the coin graduates.')+'</div></div>';
   if(window.OpenIn)OpenIn.mount($('openin'),coin.mint,coin.pool);
   $('sb').onclick=async function(){if(!addr){say('Connect your wallet first');return}if(!confirm('Sell '+$('sp').value+'% of your tokens of this coin back to the curve?'))return;this.disabled=true;try{var s=await L.sellMore({wallet:wallet,user:addr,platform:plat(),mint:coin.mint,percent:+$('sp').value},step);say('sold '+s.join(' '))}catch(e){say('ERROR sell: '+(e&&e.message||e))}drawWallet();drawCoin()};
   $('bb').onclick=async function(){if(!addr){say('Connect your wallet first');return}this.disabled=true;try{var s=await L.buyMore({wallet:wallet,user:addr,platform:plat(),mint:coin.mint,sol:+$('bs').value},step);say('bought '+s.join(' '))}catch(e){say('ERROR buy: '+(e&&e.message||e))}drawWallet();drawCoin()};
@@ -131,7 +142,7 @@ function claimer(id,kind,fn){var b=$(id);if(!b)return;b.onclick=async function()
   catch(e){var m=e&&e.message||String(e);$('feeout').textContent='Nothing was claimed: '+m;say('ERROR '+kind+' claim: '+m)}
   b.disabled=false;drawWallet()}}
 claimer('cfee','creator','claimCreatorFees');claimer('pfee','platform','claimPlatformFees');
-fetch('/api/config').then(function(r){return r.json()}).then(function(c){cfg=c;if(c.rpc)window.MUTANT_RPC=c.rpc}).catch(function(){}).then(function(){
+window.MutantConfig.then(function(c){cfg=c;applyNet()}).catch(function(){}).then(function(){
   var saved=ls('mutant.coin');if(saved){try{coin=JSON.parse(saved);drawCoin()}catch(e){}}
   var g=window.MutantWallet.get();wallet=g.wallet;addr=g.addr;drawWallet();
 });
