@@ -25,3 +25,13 @@
     var p = provider(); if (p && p.connect) p.connect({ onlyIfTrusted: true }).then(function (r) { hook(p); set(p, r.publicKey); }, function () {});
   });
 })();
+
+// The network label (sidebar pill, home hero tag, footer note) follows /api/config, so devnet says "Devnet test" and mainnet says "Beta".
+(function () {
+  fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+    var dev = c.network !== 'mainnet', text = dev ? 'Devnet test' : 'Beta';
+    document.querySelectorAll('.net').forEach(function (e) { e.textContent = text; });
+    var tag = document.querySelector('.l .tag'); if (tag && /beta|concept/i.test(tag.textContent)) tag.textContent = text;
+    var f = document.querySelector('footer'); if (f && dev) f.textContent += ' This is a devnet test: coins here have no real value.';
+  }).catch(function () {});
+})();
