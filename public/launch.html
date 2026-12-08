@@ -15,13 +15,29 @@
 <div class="wrap">
 <div style="height:28px"></div><section id="launch"><h2>Launch a token</h2><p class="sub">Devnet test. Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. Set your wallet to devnet and fund it with devnet SOL.</p>
 <div class="stack"><div class="box hud lbox"><h3>1. Wallet</h3><div id="w" class="lmut">Loading…</div></div>
-<div class="box hud lbox"><h3>2. Launch</h3><div class="lrow"><input id="name" value="Test Mutant" size="14" maxlength="32" aria-label="Name"><input id="symbol" value="TMUT" size="7" maxlength="10" aria-label="Symbol"></div>
-<div class="lrow"><input id="desc" placeholder="Description (optional)" size="34" maxlength="500" aria-label="Description"></div>
-<div class="lrow"><label class="lmut">Image (optional, PNG/JPG/GIF/WEBP, 3 MB max) <input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label></div>
-<div class="lrow"><label class="lmut">Raise (SOL) <input id="raise" value="3" size="3"></label><label class="lmut">First buy (SOL) <input id="buy" value="0.1" size="4"></label></div>
-<div class="lrow"><label class="lmut">Evolution path <select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label></div>
-<div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div>
-<div class="lrow"><button type="button" class="btn" id="go" disabled>Launch</button></div></div></div>
+<div class="launchgrid">
+<div class="box hud lbox lform"><h3>2. Coin details</h3>
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="Add a logo: drop an image here or press Enter to choose one">
+<input id="img" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+<div class="dropbody" id="dropbody"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Drop a logo here</b><span>or click to choose. PNG, JPG, GIF or WEBP, up to 3 MB</span></div>
+<img id="dropimg" alt="Logo preview" hidden><button type="button" id="dropx" aria-label="Remove logo" hidden>&times;</button></div>
+<div class="note" id="noimg">No logo? Your coin gets its own creature, and it changes form as the coin mutates.</div>
+<div class="fieldrow"><label class="fld grow">Name<input id="name" maxlength="32" placeholder="Spore Cat" autocomplete="off"></label><label class="fld sym">Symbol<input id="symbol" maxlength="10" placeholder="SPORE" autocomplete="off"></label></div>
+<label class="fld">Description <span class="cnt" id="desccnt">0 / 500</span><textarea id="desc" maxlength="500" rows="3" placeholder="What is this coin about?"></textarea></label>
+<div class="fieldsub">Links <span class="lmut">(optional)</span></div>
+<label class="fld">Website<input id="website" placeholder="https://yoursite.com" autocomplete="off"></label>
+<label class="fld">X (Twitter) profile or post<input id="twitter" placeholder="@handle, or paste a link to a post" autocomplete="off"></label>
+<label class="fld">Telegram<input id="telegram" placeholder="t.me/yourgroup" autocomplete="off"></label>
+<details class="adv"><summary>Launch settings</summary>
+<div class="fieldrow"><label class="fld grow">Raise target (SOL)<input id="raise" value="3" inputmode="decimal"></label><label class="fld grow">Your first buy (SOL)<input id="buy" value="0.1" inputmode="decimal"></label></div>
+<label class="fld">Evolution path<select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label>
+<div class="note">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div></details>
+<div id="formerr" class="bad" role="alert"></div>
+<div class="lrow gorow"><button type="button" class="btn" id="go" disabled>Launch</button><span id="gonote" class="lmut"></span></div></div>
+<div class="lprev"><div class="box hud lbox"><h3>Preview</h3><div class="pv"><div class="pvimg" id="pvimg"><svg viewBox="0 0 26 30" width="44" height="50" aria-hidden="true"><path d="M4,2 C4,12 22,18 22,28" fill="none" stroke="#7df0dc" stroke-width="2.2" stroke-linecap="round"/><path d="M22,2 C22,12 4,18 4,28" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+<div class="pvname"><b id="pvname">Your coin</b> <span id="pvsym" class="lmut">$SYMBOL</span></div><p id="pvdesc" class="lmut">Your description shows here.</p><div id="pvlinks" class="lrow"></div></div>
+<div class="note">This is roughly how wallets and explorers will list it.</div></div></div>
+</div></div>
 <div class="box hud lbox" id="fees"><h3>3. Fees</h3><div class="lmut">Trading fees collect in vaults on Raydium and are paid out only when claimed. Creator fees are paid to the wallet that launched the coin, across all its coins. Platform fees go only to the platform's fee wallet. Fees collect from the first trade, so a claim made before any trades will fail with nothing to claim.</div>
 <div class="lrow"><button type="button" id="cfee">Claim my creator fees</button><button type="button" id="pfee">Claim platform fees</button></div><div id="feeout" class="lmut"></div></div>
 <div id="coin" class="lmut" style="margin-top:18px">Nothing launched from this browser yet.</div>

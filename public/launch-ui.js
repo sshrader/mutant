@@ -12,7 +12,7 @@ async function drawWallet(){
   var w=$('w');if(!w)return;
   if(!L){w.innerHTML='<span class="warn">The launch code has not loaded. If this is a fresh deploy, the build may have failed.</span>';return}
   if(!addr){w.innerHTML=provider()?'<div class="lrow"><button type="button" class="p" id="cw">Connect wallet</button></div><div class="lmut">Use a wallet set to <b>devnet</b>. Launching from your main wallet puts its address on the coin.</div>':'<span class="warn">No Solana wallet found in this browser. Install Phantom or Solflare.</span>';
-    if($('cw'))$('cw').onclick=connect;$('go').disabled=true;return}
+    if($('cw'))$('cw').onclick=connect;updateGo();return}
   var bal=await L.balanceSol(addr).catch(function(){return null});
   var h='<div class="mono2"><b>'+esc(addr)+'</b></div><div>'+(bal===null?'balance unavailable':bal.toFixed(3)+' SOL')+'</div><div class="lrow"><button type="button" id="air">Airdrop 1 SOL</button><button type="button" id="ref">Refresh</button><button type="button" id="dis">Disconnect</button></div>'+
    '<div class="lmut">Devnet SOL: the Airdrop button, or <a target="_blank" rel="noopener" href="https://faucet.solana.com">faucet.solana.com</a>. In Phantom set Settings, Developer Settings, Testnet Mode. About 1 SOL is plenty.</div>';
@@ -22,7 +22,7 @@ async function drawWallet(){
   $('ref').onclick=drawWallet;
   $('dis').onclick=function(){window.MutantWallet.disconnect()};
   if($('mkp'))$('mkp').onclick=makePlatform;
-  $('go').disabled=busy||!plat();
+  updateGo();
 }
 function connect(){return window.MutantWallet.connect()}
 window.addEventListener('mutant-wallet',function(e){wallet=e.detail.wallet;addr=e.detail.addr;drawWallet()});
@@ -30,20 +30,65 @@ async function makePlatform(){
   this.disabled=true;
   try{var id=await L.createPlatform({wallet:wallet,user:addr,web:cfg.publicUrl||location.origin,img:(cfg.publicUrl||location.origin)+'/favicon.svg'},step);platform=id;say('PLATFORM_ID='+id)}
   catch(e){say('ERROR '+e.message)}drawWallet()}
+
+// ---- the coin details form: logo drop zone, live preview, links ----
+var imgFile=null,imgUrl=null,MAXIMG=3*1024*1024;
+function formOk(){return !!($('name')&&$('name').value.trim()&&$('symbol').value.trim())}
+function updateGo(){
+  var g=$('go');if(!g)return;
+  var why=busy?'Launching…':!addr?'Connect your wallet first.':!plat()?'The platform is not set up yet (see the wallet box).':!formOk()?'Add a name and a symbol.':'';
+  g.disabled=!!why;var n=$('gonote');if(n){var buy=+($('buy')&&$('buy').value)||0;n.textContent=why||('You pay your first buy of '+buy+' SOL plus about 0.04 SOL in network fees.')}
+}
+function formErr(t){var e=$('formerr');if(e)e.textContent=t||''}
+function setImage(f){
+  if(!f){imgFile=null;if(imgUrl)URL.revokeObjectURL(imgUrl);imgUrl=null;$('img').value='';$('dropimg').hidden=true;$('dropx').hidden=true;$('drop').classList.remove('has');$('noimg').hidden=false;preview();return}
+  if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)){formErr('That file is not a PNG, JPG, GIF or WEBP image.');return}
+  if(f.size>MAXIMG){formErr('That image is '+(f.size/1048576).toFixed(1)+' MB. The limit is 3 MB.');return}
+  formErr('');if(imgUrl)URL.revokeObjectURL(imgUrl);imgFile=f;imgUrl=URL.createObjectURL(f);
+  $('dropimg').src=imgUrl;$('dropimg').hidden=false;$('dropx').hidden=false;$('drop').classList.add('has');$('noimg').hidden=true;preview();
+}
+function chip(label,url){var a=document.createElement('span');a.className='chip';a.textContent=label;return a}
+function host(v){try{return new URL(/^https?:\/\//i.test(v)?v:'https://'+v).hostname.replace(/^www\./,'')}catch(e){return v}}
+function preview(){
+  var nm=$('name').value.trim(),sy=$('symbol').value.trim(),ds=$('desc').value.trim();
+  $('pvname').textContent=nm||'Your coin';$('pvsym').textContent='$'+(sy||'SYMBOL');$('pvdesc').textContent=ds||'Your description shows here.';
+  var im=$('pvimg');if(imgUrl){if(!im.querySelector('img')){im.textContent='';var i=document.createElement('img');i.alt='';im.appendChild(i)}im.querySelector('img').src=imgUrl}
+  else if(!im.querySelector('svg')){im.innerHTML=window.__pvDefault||''}
+  var ln=$('pvlinks');ln.textContent='';var w=$('website').value.trim(),t=$('twitter').value.trim(),g=$('telegram').value.trim();
+  if(w)ln.appendChild(chip('Website · '+host(w)));if(t)ln.appendChild(chip('X'));if(g)ln.appendChild(chip('Telegram'));
+  $('desccnt').textContent=$('desc').value.length+' / 500';updateGo();
+}
+function initForm(){
+  if(!$('drop'))return;
+  window.__pvDefault=$('pvimg').innerHTML;
+  var d=$('drop');
+  d.onclick=function(e){if(e.target===$('dropx'))return;$('img').click()};
+  d.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('img').click()}};
+  $('dropx').onclick=function(e){e.stopPropagation();setImage(null)};
+  $('img').onchange=function(){if(this.files&&this.files[0])setImage(this.files[0])};
+  ['dragenter','dragover'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(n){d.addEventListener(n,function(e){e.preventDefault();d.classList.remove('over')})});
+  d.addEventListener('drop',function(e){var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)setImage(f)});
+  // a file dropped beside the drop zone should not make the browser open it
+  window.addEventListener('dragover',function(e){e.preventDefault()});window.addEventListener('drop',function(e){e.preventDefault()});
+  $('symbol').addEventListener('input',function(){var p=this.selectionStart;this.value=this.value.toUpperCase().replace(/\s+/g,'');try{this.setSelectionRange(p,p)}catch(e){}});
+  ['name','symbol','desc','website','twitter','telegram','buy'].forEach(function(id){$(id).addEventListener('input',function(){formErr('');preview()})});
+  preview();
+}
 async function go(){
-  busy=true;$('go').disabled=true;
+  busy=true;updateGo();$('formerr').textContent='';
   try{
     say('Saving the coin details');
-    var image='';var f=$('img').files&&$('img').files[0];
+    var image='';var f=imgFile;
     if(f){if(f.size>3*1024*1024)throw new Error('Image is over 3 MB.');image=await new Promise(function(ok,no){var fr=new FileReader();fr.onload=function(){ok(fr.result)};fr.onerror=function(){no(new Error('Could not read the image'))};fr.readAsDataURL(f)})}
-    var mr=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value.trim(),symbol:$('symbol').value.trim(),description:$('desc').value.trim(),image:image})}),meta=await mr.json();
+    var mr=await fetch('/api/metadata',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('name').value.trim(),symbol:$('symbol').value.trim(),description:$('desc').value.trim(),website:$('website').value.trim(),twitter:$('twitter').value.trim(),telegram:$('telegram').value.trim(),image:image})}),meta=await mr.json();
     if(!mr.ok)throw new Error(meta.error||'Could not save the coin details');
     var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:+$('raise').value,buySol:+$('buy').value},step);
     say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
     coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim(),pathId:$('pathsel').value,metaId:meta.id};ls('mutant.coin',JSON.stringify(coin));
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
     say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
-  }catch(e){say('ERROR '+(e&&e.message||e))}
+  }catch(e){var em=e&&e.message||String(e);say('ERROR '+em);$('formerr').textContent=em}
   busy=false;drawWallet()}
 async function drawCoin(){
   var el=$('coin');if(!coin||!el)return;
@@ -76,7 +121,7 @@ function loadFeed(){
   }).catch(function(){f.innerHTML='<div class="lmut">Could not load activity.</div>'});
 }
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.fcard');if(c){e.preventDefault();e.stopPropagation();window.open(c.getAttribute('data-card'),'_blank','noopener')}});
-if($('go'))$('go').onclick=go;
+if($('go'))$('go').onclick=go;initForm();
 function claimer(id,kind,fn){var b=$(id);if(!b)return;b.onclick=async function(){
   if(!addr){say('Connect your wallet first');return}
   if(!L||!L[fn]){say('ERROR the wallet code has not loaded');return}

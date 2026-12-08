@@ -196,5 +196,16 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const resumed = await call('POST', '/api/drop/' + M + '/record', { id: plan3.b.id, resume: true }, tok); assert.strictEqual(resumed.b.batches[0].sig, sigOf(7), 'the earlier payment is matched, so nothing is left to send');
     server.close(); delete process.env.DATA_DIR; delete server.holdingFn; delete server.txFn; delete server.recentFn;
   });
+  await t('coin links are cleaned: handles become profile links, only https, wrong sites and script links are refused', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.DATA_DIR = dir; const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const post = (b) => new Promise((r) => { const q = http.request({ port, path: '/api/metadata', method: 'POST' }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r({ s: res.statusCode, b: JSON.parse(x) })); }); q.end(JSON.stringify(b)); });
+    const get = (u) => new Promise((r) => http.get({ port, path: u }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r(JSON.parse(x))); }));
+    const ok = await post({ name: 'A', symbol: 'B', website: 'example.com/coin', twitter: '@mutantpad', telegram: 'https://t.me/mutant_pad' }); assert.strictEqual(ok.s, 201);
+    const doc = await get('/metadata/' + ok.b.id + '.json'); assert.strictEqual(doc.website, 'https://example.com/coin'); assert.strictEqual(doc.twitter, 'https://x.com/mutantpad'); assert.strictEqual(doc.telegram, 'https://t.me/mutant_pad'); assert.strictEqual(doc.extensions.twitter, 'https://x.com/mutantpad');
+    const post2 = await post({ name: 'A', symbol: 'B', twitter: 'https://twitter.com/someone/status/123?s=20#x' }); assert.strictEqual((await get('/metadata/' + post2.b.id + '.json')).twitter, 'https://twitter.com/someone/status/123?s=20', 'a post link is kept');
+    for (const bad of [{ website: 'javascript:alert(1)' }, { website: 'https://user:pw@example.com' }, { twitter: 'https://evil.com/x' }, { telegram: 'https://x.com/a' }, { website: 'not a link' }, { website: 'a'.repeat(300) }]) assert.strictEqual((await post(Object.assign({ name: 'A', symbol: 'B' }, bad))).s, 400, JSON.stringify(bad));
+    const none = await post({ name: 'A', symbol: 'B' }); assert.strictEqual((await get('/metadata/' + none.b.id + '.json')).website, undefined);
+    server.close(); delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

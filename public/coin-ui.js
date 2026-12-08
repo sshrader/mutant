@@ -8,6 +8,13 @@
   function say(t) { var l = document.getElementById('clog'); if (l) l.textContent = new Date().toLocaleTimeString() + '  ' + t + '\n' + l.textContent; }
   function step(label) { say(label); return function (state, detail) { say('  ' + (state === 'err' ? 'ERROR ' : '') + label + (detail ? ': ' + detail : '')); }; }
 
+  // The coin's own description and links, as its creator entered them. Only https links are shown.
+  function metaBlock() {
+    var m = data && data.meta; if (!m) return '';
+    var safe = function (u) { return /^https:\/\/[^\s"<>]+$/.test(u || '') ? u : ''; }, links = [['Website', safe(m.website)], ['X', safe(m.twitter)], ['Telegram', safe(m.telegram)]].filter(function (l) { return l[1]; });
+    return (m.description ? '<p style="margin:12px 0 0;max-width:520px;overflow-wrap:anywhere">' + esc(m.description) + '</p>' : '') +
+      (links.length ? '<div class="lrow" style="margin-top:10px">' + links.map(function (l) { return '<a class="cardlink" target="_blank" rel="noopener noreferrer nofollow" href="' + esc(l[1]) + '">' + l[0] + '</a>'; }).join('') + '</div>' : '');
+  }
   function draw() {
     if (!data) return;
     var p = data.path, st = data.progress.state.stage, n = p.stages.length, gn = G.genomeFromMint(mint), last = data.progress.samples[data.progress.samples.length - 1];
@@ -17,6 +24,7 @@
     var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · devnet</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
       '<div class="mono2 lmut">' + esc(mint) + '</div>' +
       '<div class="lrow" style="margin-top:14px">' + gn.traits.map(function (t) { return '<span class="pill" style="background:#15122b;color:var(--txt);border:1px solid var(--line2)">' + esc(t[0]) + ': ' + esc(t[1]) + '</span>'; }).join('') + '</div>' +
+      metaBlock() +
       '<p class="lmut" style="margin-top:12px">Genome computed from the mint address. It never changes; only the form does.</p></div>' +
       '<figure class="big" id="hero" style="margin:0">' + G.creatureSvg(gn, forms(st)) + '</figure></div></header>';
     h += '<section style="padding-top:10px"><div class="two"><div class="box hud lbox"><h3>Now</h3><div style="font:700 22px var(--head)">' + esc(cur.name) + '</div>' +

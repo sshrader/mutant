@@ -23,6 +23,20 @@ const META = () => path.join(process.env.DATA_DIR || path.join(__dirname, 'data'
 const MAX_IMG = 3 * 1024 * 1024, IMG_MIME = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 const sniff = (b) => (b.length > 12 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG' ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.toString('latin1', 0, 3) === 'GIF' ? 'gif' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : '');
 const originOf = (req) => (process.env.PUBLIC_URL || ((req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host)).replace(/\/$/, '');
+// Social links on a coin. Only https links are kept, an X or Telegram link must be on that site, and a bare handle becomes a profile link.
+function cleanLink(kind, raw) {
+  let v = String(raw || '').trim(); if (!v) return '';
+  const label = { website: 'The website', twitter: 'The X link', telegram: 'The Telegram link' }[kind];
+  if (v.length > 200) throw new Error(label + ' is too long.');
+  if (kind !== 'website' && /^@?[A-Za-z0-9_]{1,32}$/.test(v)) return (kind === 'twitter' ? 'https://x.com/' : 'https://t.me/') + v.replace(/^@/, '');
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  let u; try { u = new URL(v); } catch (e) { throw new Error(label + ' is not a valid link.'); }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (u.username || u.password || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) throw new Error(label + ' is not a valid link.');
+  if (kind === 'twitter' && !['x.com', 'twitter.com', 'mobile.twitter.com'].includes(host)) throw new Error('The X link must be on x.com or twitter.com.');
+  if (kind === 'telegram' && !['t.me', 'telegram.me'].includes(host)) throw new Error('The Telegram link must be on t.me.');
+  u.protocol = 'https:'; u.hash = ''; return u.href;
+}
 function createMetadata(req, res) {
   let body = '', over = false; req.on('data', (d) => { body += d; if (body.length > MAX_IMG * 1.4 + 5000) { over = true; req.destroy(); } });
   req.on('end', () => {
@@ -30,6 +44,7 @@ function createMetadata(req, res) {
     let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
     const name = String(a.name || '').trim().slice(0, 32), symbol = String(a.symbol || '').trim().slice(0, 10), description = String(a.description || '').trim().slice(0, 500);
     if (!name || !symbol) return json(res, 400, { error: 'Name and symbol are required.' });
+    let links; try { links = { website: cleanLink('website', a.website), twitter: cleanLink('twitter', a.twitter), telegram: cleanLink('telegram', a.telegram) }; } catch (e) { return json(res, 400, { error: e.message }); }
     const base = originOf(req), id = crypto.randomBytes(8).toString('hex'); let image = base + '/favicon.svg';
     fs.mkdirSync(META(), { recursive: true });
     const m = /^data:image\/(?:png|jpe?g|gif|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(a.image || ''));
@@ -38,7 +53,7 @@ function createMetadata(req, res) {
       if (!ext || buf.length > MAX_IMG) return json(res, 400, { error: 'Add a PNG, JPG, GIF or WEBP image under 3 MB.' });
       fs.writeFileSync(path.join(META(), id + '.' + ext), buf); image = base + '/images/' + id + '.' + ext;
     }
-    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify({ name, symbol, description, image, external_url: base, createdOn: base, evolving: !a.image }));
+    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify(Object.assign({ name, symbol, description, image, external_url: base, createdOn: base, evolving: !a.image }, links.website ? { website: links.website } : {}, links.twitter ? { twitter: links.twitter } : {}, links.telegram ? { telegram: links.telegram } : {}, { extensions: Object.fromEntries(Object.entries(links).filter((x) => x[1])) })));
     json(res, 201, { id, uri: base + '/metadata/' + id + '.json', image });
   });
 }
@@ -80,7 +95,8 @@ const server = http.createServer((req, res) => {
   if (mm) {
     const job = jobByMint(mm[1]); if (!job) return json(res, 404, { error: 'This server is not watching that coin.' });
     const pr = readProgress(job.id) || {}, pd = pathOf(job);
-    return json(res, 200, { job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
+    let md = {}; try { md = JSON.parse(fs.readFileSync(path.join(META(), String(job.metaId || '') + '.json'), 'utf8')); } catch (e) { /* older coins have none */ }
+    return json(res, 200, { meta: { description: md.description || '', website: md.website || '', twitter: md.twitter || '', telegram: md.telegram || '', hasImage: !!md.image && md.evolving === false }, job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
   }
   if (req.method === 'GET' && (p === '/launch' || p === '/how')) { p = p + '.html'; }
   if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }

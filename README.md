@@ -40,3 +40,7 @@ Every coin has a genome computed from its mint address (`public/genome.js`: one 
 ## Holder room, drop and vote
 
 Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote and a vesting schedule. Holders sign in by signing a message in their wallet (no transaction). Optional env `ROOM_SECRET` sets the token secret (otherwise generated in `DATA_DIR`). Paid drops are real SOL sent from the funder's own wallet and checked on chain; nothing is held in escrow. Vesting is a schedule only: no escrow exists yet. See DESIGN.md.
+
+## Launch form
+
+The launch form takes a logo (drag and drop, with a live preview), a name, symbol, description and optional website, X (Twitter) and Telegram links. Links are checked on the server: https only, X and Telegram links must be on those sites, and a bare handle becomes a profile link. They are saved in the coin's metadata file and shown on its coin page.
