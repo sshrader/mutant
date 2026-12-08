@@ -43,10 +43,10 @@
           (done && i ? '<div class="lrow" style="justify-content:center;margin:8px 0 0"><a class="cardlink" target="_blank" rel="noopener" href="/card/' + esc(mint) + '/' + i + '.svg">Card</a><a class="cardlink" href="#" data-png="' + i + '">PNG</a></div>' : '') + '</div>';
       }).join('') + '</div></section>';
     h += '<section id="comm"></section>';
-    h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + '?cluster=devnet">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + '?cluster=devnet">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a><br>' +
+    h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + '?cluster=devnet">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + '?cluster=devnet">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a> · <span id="openin"></span><br>' +
       'What the coin image does: the metadata the wallet reads is hosted by this site, so the picture can follow the coin\'s form. That is our word, not something the chain enforces.</div><pre id="clog" class="llog">Ready.</pre></section>';
     var keep = document.getElementById('clog') ? document.getElementById('clog').textContent : null;
-    var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; drawTrade(); drawComm(keepTx);
+    var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; if (window.OpenIn) OpenIn.mount(document.getElementById('openin'), mint, data.job.pool); drawTrade(); drawComm(keepTx);
   }
 
   // Turns the card into a PNG in the browser (no server image tools needed) so it can be posted anywhere.

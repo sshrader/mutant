@@ -128,3 +128,14 @@ footer{border-top:1px solid var(--line);padding:28px;text-align:center;color:var
 .herobg{position:absolute;z-index:0;top:-36px;bottom:-30px;left:34%;right:-5%;pointer-events:none;overflow:hidden;-webkit-mask-image:radial-gradient(ellipse 60% 62% at 52% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 60% 62% at 52% 50%,#000 30%,transparent 100%)}
 .herobg video{width:100%;height:100%;object-fit:cover;opacity:.6;display:block}
 @media(max-width:820px){.herobg{left:0;right:0;opacity:.5}}
+
+/* "Open in…" dropdown on a coin */
+.openin{display:inline-block;position:relative;vertical-align:middle}
+.openin summary{list-style:none;cursor:pointer;padding:8px 14px;border:1px solid var(--g);border-radius:10px;color:var(--g);font:700 13px var(--mono);letter-spacing:.06em;user-select:none}
+.openin summary::-webkit-details-marker{display:none}.openin summary::after{content:" \25BE"}
+.openin[open] summary{background:rgba(57,255,136,.12)}
+.oimenu{position:absolute;z-index:20;top:calc(100% + 6px);left:0;min-width:270px;padding:8px;background:#0d0a1d;border:1px solid #2a1f4d;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.oimenu hr{border:0;border-top:1px solid #2a1f4d;margin:6px 0}
+.oi{display:block;white-space:nowrap;padding:8px 10px;border-radius:8px;color:#e9e4ff;text-decoration:none;font:600 14px var(--mono)}
+a.oi:hover{background:rgba(157,92,255,.2)}
+.oi.off{color:#6d6a8f;cursor:not-allowed}.oi.off i{font-style:normal;font-size:11px;margin-left:6px;color:#8a7bd1}

@@ -61,3 +61,5 @@ Every transaction passes the same guard as the launch page (create this one coin
 ## The founder coin's look
 
 The founder coin (`FOUNDER_MINT`) is drawn as its own species, Patient Zero: a gold and prismatic orb inside a double helix, with a seven-spike crown, a halo and orbiting satellites, and it still grows through all five forms. Ordinary coins can never get this species; it is only used when the server says a coin is the founder.
+
+The coin page and the launch page's coin box have an **Open in…** dropdown: GMGN, Dexscreener, Birdeye, Raydium LaunchLab, Solana Explorer and Solscan. On devnet the first four are greyed out ("mainnet only"), because those sites cannot see devnet coins. `/api/config` reports `network` (`NETWORK=mainnet` flips it once the mainnet switch is built; it is `devnet` otherwise).

@@ -177,7 +177,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/api/config' && req.method === 'GET') {
     // The browser needs the platform account (PLATFORM_ID) and, optionally, a private devnet RPC. No platform yet means the owner can create one from the page.
-    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER() });
+    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER(), network: process.env.NETWORK === 'mainnet' ? 'mainnet' : 'devnet' });
   }
   if (p === '/api/metadata' && req.method === 'POST') return createMetadata(req, res);
   if (p === '/api/launch' && req.method === 'POST') return launchApi(req, res);
