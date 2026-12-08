@@ -3,7 +3,7 @@
 const crypto = require('crypto'), http = require('http'), fs = require('fs'), path = require('path');
 const G = require('./public/genome.js'), E = require('./sim/evolution.js');
 const PORT = +process.env.PORT || 3000, ROOT = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const HEAD = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
 const json = (res, code, obj) => { res.writeHead(code, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, HEAD)); res.end(JSON.stringify(obj)); };
 // ---- coins the server watches (written by lib/chain.mjs) ----
@@ -164,7 +164,16 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT + path.sep) || !TYPES[path.extname(file)]) { res.writeHead(404, HEAD); return res.end('Not found'); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, HEAD); return res.end('Not found'); }
-    res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(file)], 'Cache-Control': 'no-cache' }, HEAD));
+    const ext = path.extname(file), media = ext === '.mp4' || ext === '.webm' || ext === '.jpg', cache = media ? 'public, max-age=3600' : 'no-cache';
+    // Safari only plays a video if the server answers byte-range requests.
+    const rg = media && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (rg && (rg[1] || rg[2])) {
+      const size = data.length, start = rg[1] === '' ? Math.max(0, size - +rg[2]) : +rg[1], end = rg[1] === '' || rg[2] === '' ? size - 1 : Math.min(+rg[2], size - 1);
+      if (start > end || start >= size) { res.writeHead(416, Object.assign({ 'Content-Range': 'bytes */' + size }, HEAD)); return res.end(); }
+      res.writeHead(206, Object.assign({ 'Content-Type': TYPES[ext], 'Cache-Control': cache, 'Accept-Ranges': 'bytes', 'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': end - start + 1 }, HEAD));
+      return res.end(req.method === 'HEAD' ? undefined : data.subarray(start, end + 1));
+    }
+    res.writeHead(200, Object.assign({ 'Content-Type': TYPES[ext], 'Cache-Control': cache }, media ? { 'Accept-Ranges': 'bytes' } : {}, HEAD));
     res.end(req.method === 'HEAD' ? undefined : data);
   });
 });
