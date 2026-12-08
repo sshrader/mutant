@@ -132,6 +132,6 @@ Drop limits: if the wallet pays a batch but the record call fails five times, th
 
 Limits: witness lists keep the top 1000 holders. Rooms and votes are stored on the server volume. Funded drops and escrow are the next real build.
 
-## Claiming fees (built, untested on chain)
+## Claiming fees (works on devnet, confirmed by the owner 2026-12-08; post-graduation Fee Key claims not built)
 
 The Launch page has a Fees box with two buttons. Creator claim: `claimCreatorFee` sweeps the connected wallet's creator fees across all its launches (it is keyed by quote mint, not by coin). Platform claim: `claimVaultPlatformFee`, which only works from the platform's fee wallet. Both pay into a wrapped SOL account, which the page then closes to turn it back into plain SOL (a second wallet approval). A claim goes through the same dry run and wallet checks as a buy; the guard allows only the launch program, called with the signer's wallet among its accounts, and no SOL leaving the wallet beyond account rent. Raydium is moving the fee vaults to new addresses between 2026-12-07 and 2026-12-21; the existing vault-address swap is applied to claims too. This page has not run against a real claim yet. After graduation, fees come from LP trading and need the Fee Key NFT; that is not built.
