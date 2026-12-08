@@ -23,6 +23,7 @@
     var ev = {}; data.progress.events.forEach(function (e) { ev[e.stage] = e.t; });
     var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · ' + (window.MUTANT_NET === 'mainnet' ? 'mainnet' : 'devnet') + (data.founder ? ' · <span class="okc">founder coin</span>' : '') + '</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
       '<div class="mono2 lmut">' + esc(mint) + '</div>' +
+      '<div class="lrow" style="margin-top:12px"><span id="openin-top"></span></div>' +
       '<div class="lrow" style="margin-top:14px">' + gn.traits.map(function (t) { return '<span class="pill" style="background:#15122b;color:var(--txt);border:1px solid var(--line2)">' + esc(t[0]) + ': ' + esc(t[1]) + '</span>'; }).join('') + '</div>' +
       metaBlock() +
       '<p class="lmut" style="margin-top:12px">' + (data.founder ? 'The founder coin has its own species, Patient Zero, which no other coin can have. It never changes; only the form does.' : 'Genome computed from the mint address. It never changes; only the form does.') + '</p></div>' +
@@ -46,7 +47,7 @@
     h += '<section><h2>Details</h2><div class="box hud lbox lmut" style="line-height:1.9">Pool <span class="mono2">' + esc(data.job.pool) + '</span><br>Links: <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(mint) + (window.MUTANT_NET === 'mainnet' ? '' : '?cluster=devnet') + '">token</a> · <a target="_blank" rel="noopener" href="https://explorer.solana.com/address/' + esc(data.job.pool) + (window.MUTANT_NET === 'mainnet' ? '' : '?cluster=devnet') + '">pool</a> · <a href="/creature/' + esc(mint) + '.svg">image</a> · <span id="openin"></span><br>' +
       'What the coin image does: the metadata the wallet reads is hosted by this site, so the picture can follow the coin\'s form. That is our word, not something the chain enforces.</div><pre id="clog" class="llog">Ready.</pre></section>';
     var keep = document.getElementById('clog') ? document.getElementById('clog').textContent : null;
-    var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; if (window.OpenIn) OpenIn.mount(document.getElementById('openin'), mint, data.job.pool); drawTrade(); drawComm(keepTx);
+    var tx = document.getElementById('rmtext'), keepTx = tx ? tx.value : ''; root.innerHTML = h; if (keep) document.getElementById('clog').textContent = keep; if (window.OpenIn) { OpenIn.mount(document.getElementById('openin'), mint, data.job.pool); OpenIn.mount(document.getElementById('openin-top'), mint, data.job.pool); } drawTrade(); drawComm(keepTx);
   }
 
   // Turns the card into a PNG in the browser (no server image tools needed) so it can be posted anywhere.

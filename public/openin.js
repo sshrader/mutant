@@ -19,12 +19,12 @@
       ].map(function (x) { return { name: x[0], url: x[1], off: false }; })
     };
   }
-  function render(mint, pool, n) {
+  function render(mint, pool, n, id) {
     var it = items(mint, pool, n), row = function (x) { return x.off ? '<span class="oi off" title="Mainnet only: this coin is on devnet">' + esc(x.name) + ' <i>mainnet only</i></span>' : '<a class="oi" target="_blank" rel="noopener" href="' + esc(x.url) + '">' + esc(x.name) + '</a>'; };
-    return '<details class="openin"><summary>Open in…</summary><div class="oimenu">' + it.trackers.map(row).join('') + '<hr>' + it.explorers.map(row).join('') + '</div></details>';
+    return '<details class="openin" data-for="' + esc(id || '') + '"><summary>Open in…</summary><div class="oimenu">' + it.trackers.map(row).join('') + '<hr>' + it.explorers.map(row).join('') + '</div></details>';
   }
-  var isOpen = false; // pages redraw themselves every few seconds; this keeps an open menu open
-  document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('openin')) isOpen = e.target.open; }, true);
+  var openFor = {}; // pages redraw themselves every few seconds; this keeps an open menu open
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.classList && e.target.classList.contains('openin')) openFor[e.target.getAttribute('data-for')] = e.target.open; }, true);
   document.addEventListener('click', function (e) { document.querySelectorAll('details.openin[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
-  window.OpenIn = { mount: function (el, mint, pool) { if (!el) return; network().then(function (n) { el.innerHTML = render(mint, pool, n); if (isOpen) el.querySelector('details').open = true; }); }, items: items };
+  window.OpenIn = { mount: function (el, mint, pool) { if (!el) return; network().then(function (n) { el.innerHTML = render(mint, pool, n, el.id); if (openFor[el.id]) el.querySelector('details').open = true; }); }, items: items };
 })();
