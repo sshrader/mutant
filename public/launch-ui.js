@@ -77,6 +77,14 @@ function loadFeed(){
 }
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.fcard');if(c){e.preventDefault();e.stopPropagation();window.open(c.getAttribute('data-card'),'_blank','noopener')}});
 if($('go'))$('go').onclick=go;
+function claimer(id,kind,fn){var b=$(id);if(!b)return;b.onclick=async function(){
+  if(!addr){say('Connect your wallet first');return}
+  if(!L||!L[fn]){say('ERROR the wallet code has not loaded');return}
+  b.disabled=true;$('feeout').textContent='Working…';
+  try{var r=await L[fn]({wallet:wallet,user:addr,platform:plat()},step);var t='Claimed. Your balance changed by '+(r.gainedSol>=0?'+':'')+r.gainedSol.toFixed(5)+' SOL after network fees.';$('feeout').textContent=t;say(t)}
+  catch(e){var m=e&&e.message||String(e);$('feeout').textContent='Nothing was claimed: '+m;say('ERROR '+kind+' claim: '+m)}
+  b.disabled=false;drawWallet()}}
+claimer('cfee','creator','claimCreatorFees');claimer('pfee','platform','claimPlatformFees');
 fetch('/api/config').then(function(r){return r.json()}).then(function(c){cfg=c;if(c.rpc)window.MUTANT_RPC=c.rpc}).catch(function(){}).then(function(){
   var saved=ls('mutant.coin');if(saved){try{coin=JSON.parse(saved);drawCoin()}catch(e){}}
   var g=window.MutantWallet.get();wallet=g.wallet;addr=g.addr;drawWallet();

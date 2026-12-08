@@ -6,6 +6,17 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, NATIVE_MINT, TOKEN_2022_PROGRAM_ID, TOKEN_
 export const MAX_BATCH = 3;
 const RENT_SLACK = 10_000_000n; // 0.01 SOL, for the rent of a wrapped SOL account a buy opens
 
+// A fee claim: no coin and no spending. The launch program may be called, but only with this wallet among the accounts it names.
+export async function checkClaimTx(conn, tx, { user, program }) {
+  const tables = [];
+  for (const l of tx.message.addressTableLookups || []) {
+    const t = (await conn.getAddressLookupTable(l.accountKey)).value;
+    if (!t) throw new Error('Could not read a lookup table used by the claim.');
+    tables.push(t);
+  }
+  inspect(tx.message, tx.message.getAccountKeys({ addressLookupTableAccounts: tables }), { user, mint: user, program, platform: user, lamports: 0, first: false, claim: true });
+}
+
 export async function checkLaunchTx(conn, tx, { user, mint, program, platform, lamports, first }) {
   const msg = tx.message;
   const tables = [];
@@ -17,7 +28,7 @@ export async function checkLaunchTx(conn, tx, { user, mint, program, platform, l
   inspect(msg, msg.getAccountKeys({ addressLookupTableAccounts: tables }), { user, mint, program, platform, lamports, first });
 }
 
-export function inspect(msg, keys, { user, mint, program, platform, lamports, first }) {
+export function inspect(msg, keys, { user, mint, program, platform, lamports, first, claim }) {
   const refuse = (why) => { throw new Error('Refusing to sign: ' + why); };
   const signers = msg.staticAccountKeys.slice(0, msg.header.numRequiredSignatures);
   if (!signers[0].equals(user)) refuse('your wallet is not the fee payer.');
@@ -48,6 +59,9 @@ export function inspect(msg, keys, { user, mint, program, platform, lamports, fi
       const t = data[0], setup = (t === 1 || t === 16 || t === 18) && accts.length >= 1 && isMine(accts[0]);
       const unwrap = t === 9 && data.length === 1 && isMine(accts[0]) && accts[1].equals(user) && accts[2].equals(user);
       if (t !== 17 && !setup && !unwrap) refuse('an unexpected token instruction' + why('token', accts, data) + '.');
+    } else if (id.equals(program) && claim) {
+      if (!accts.some((k) => k.equals(user))) refuse('the claim does not name your wallet.');
+      launches++;
     } else if (id.equals(program)) {
       if (!accts.some((k) => k.equals(platform))) refuse('the launch does not use this platform.');
       if (!accts.some((k) => k.equals(mint))) refuse('the launch is for a different coin.');

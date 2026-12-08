@@ -1,10 +1,10 @@
 // Browser side of Mutant: one launch from the connected wallet on Raydium LaunchLab (devnet). Modelled on SpamPad's src/launch.js
 // and AnonPay's createCoinLaunchLab. NOT RUN YET. Bundled to public/launch.js by build.mjs as window.MutantLaunch.
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL, SystemProgram, Transaction } from '@solana/web3.js';
-import { NATIVE_MINT } from '@solana/spl-token';
+import { NATIVE_MINT, createCloseAccountInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { Raydium, TxVersion, DEV_API_URLS, DEVNET_PROGRAM_ID, LaunchpadPool, getPdaLaunchpadConfigId, getPdaLaunchpadPoolId, getPdaPlatformId } from '@raydium-io/raydium-sdk-v2';
 import BN from 'bn.js';
-import { checkLaunchTx } from './guard.js';
+import { checkLaunchTx, checkClaimTx } from './guard.js';
 import { vaultPair, withUpgradedVaults } from './vaults.js';
 import { PUBLIC_DEVNET, signInTime, explorerTx, message, open, phase, sendAndPoll, signAndSend } from './common.js';
 
@@ -43,9 +43,9 @@ async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
     const { program, platform, user } = guardOpts, pairs = [vaultPair.platform(program, platform, NATIVE_MINT), vaultPair.creator(program, user, NATIVE_MINT)];
     let sim = await simulate(built.txs[0]);
     // InvalidInput (6002) on a buy or sell: this program version wants the newer fee vault addresses.
-    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /(buy|sell)_exact_in/.test(l))) {
+    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /(buy|sell)_exact_in|claim_\w*fee|Claim\w*Fee/i.test(l))) {
       const txs = [];
-      for (let i = 0; i < built.txs.length; i++) { const tx = await withUpgradedVaults(conn, built.txs[i], program, pairs); await checkLaunchTx(conn, tx, { ...guardOpts, first: i === 0 && guardOpts.first }); txs.push(tx); }
+      for (let i = 0; i < built.txs.length; i++) { const tx = await withUpgradedVaults(conn, built.txs[i], program, pairs); if (guardOpts.claim) await checkClaimTx(conn, tx, { user, program }); else await checkLaunchTx(conn, tx, { ...guardOpts, first: i === 0 && guardOpts.first }); txs.push(tx); }
       built.txs = txs; sim = await simulate(built.txs[0]);
     }
     if (sim.value.err) throw new Error('The network rejected it: ' + JSON.stringify(sim.value.err) + '. ' + (sim.value.logs || []).slice(-4).join(' | '));
@@ -160,3 +160,28 @@ export async function dropSol({ wallet, user, transfers, label = 'Drop' }, step)
   for (const t of transfers) { if (!(Number.isInteger(t.lamports) && t.lamports > 0)) throw new Error('Bad transfer amount.'); tx.add(SystemProgram.transfer({ fromPubkey: userKey, toPubkey: new PublicKey(t.to), lamports: t.lamports })); }
   return signAndSend(step, conn, cfg, wallet, userKey, tx, label);
 }
+
+// Fee claims. Raydium keeps fees in vaults until they are claimed. The creator claim sweeps the connected wallet's creator fees across all
+// its launches; the platform claim only works from the platform's fee wallet. Both pay into a wrapped SOL account, which is unwrapped after.
+async function claimFlow(kind, { wallet, user, platform }, step) {
+  const userKey = new PublicKey(user), program = DEVNET_PROGRAM_ID.LAUNCHPAD_PROGRAM, platformKey = new PublicKey(platform || user);
+  const { cfg, conn } = await open('devnet'), raydium = await loadRaydium({}, conn, userKey), before = await conn.getBalance(userKey);
+  const out = kind === 'platform'
+    ? await raydium.launchpad.claimVaultPlatformFee({ programId: program, platformId: platformKey, mintB: NATIVE_MINT, claimFeeWallet: userKey, txVersion: TxVersion.V0 })
+    : await raydium.launchpad.claimCreatorFee({ programId: program, mintB: NATIVE_MINT, txVersion: TxVersion.V0 });
+  const txs = out.transactions || (out.transaction ? [out.transaction] : []);
+  if (!txs.length) throw new Error('Raydium built no claim transaction. There may be nothing to claim yet.');
+  const opts = { user: userKey, mint: userKey, program, platform: platformKey, lamports: 0, first: false, claim: true };
+  for (const tx of txs) await checkClaimTx(conn, tx, { user: userKey, program });
+  const sigs = await sendBuilt(conn, wallet, { txs }, opts, step, kind === 'platform' ? 'Claim platform fees' : 'Claim creator fees');
+  // Claimed fees can land in the wallet's wrapped SOL account. Turning that back into plain SOL is a second, small transaction.
+  const wsol = getAssociatedTokenAddressSync(NATIVE_MINT, userKey), info = await conn.getAccountInfo(wsol);
+  if (info) {
+    const bal = await conn.getTokenAccountBalance(wsol).catch(() => null);
+    if (bal && bal.value.amount !== '0') { const tx = new Transaction().add(createCloseAccountInstruction(wsol, userKey, userKey)); sigs.push(await signAndSend(step, conn, cfg, wallet, userKey, tx, 'unwrap the claimed SOL')); }
+  }
+  const after = await conn.getBalance(userKey);
+  return { sigs, gainedSol: (after - before) / LAMPORTS_PER_SOL };
+}
+export const claimCreatorFees = (o, step) => claimFlow('creator', o, step);
+export const claimPlatformFees = (o, step) => claimFlow('platform', o, step);

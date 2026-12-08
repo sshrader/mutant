@@ -22,6 +22,8 @@
 <div class="lrow"><label class="lmut">Evolution path <select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label></div>
 <div class="lmut">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div>
 <div class="lrow"><button type="button" class="btn" id="go" disabled>Launch</button></div></div></div>
+<div class="box hud lbox" id="fees"><h3>3. Fees</h3><div class="lmut">Trading fees collect in vaults on Raydium and are paid out only when claimed. Creator fees are paid to the wallet that launched the coin, across all its coins. Platform fees go only to the platform's fee wallet. Fees collect from the first trade, so a claim made before any trades will fail with nothing to claim.</div>
+<div class="lrow"><button type="button" id="cfee">Claim my creator fees</button><button type="button" id="pfee">Claim platform fees</button></div><div id="feeout" class="lmut"></div></div>
 <div id="coin" class="lmut" style="margin-top:18px">Nothing launched from this browser yet.</div>
 <pre id="log" class="llog">Ready.</pre></section>
 <footer>Mutant is a working name and this site is a concept: the token and creature shown are samples. Milestone values are illustrative examples, not promises of price appreciation. Nothing here is investment advice.</footer>
