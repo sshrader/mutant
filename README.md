@@ -29,6 +29,9 @@ One-time setup, by the site owner: open the site, connect the wallet that should
 | `DEVNET_RPC_PUBLIC` | optional RPC the browser should use (avoid a key you cannot expose) |
 | `PUBLIC_URL` | the site's https address, used in the platform's metadata |
 | `DATA_DIR` | a volume path, to keep the coin list and progress across redeploys |
+| `LAUNCH_API_KEY` | optional: turns on `POST /api/launch` (off without it). Callers send it as the `x-api-key` header |
+| `LAUNCHER_KEY` | optional: a hot wallet's secret key (base58 or the solana-keygen JSON array). Only needed if the server should sign launches itself. Keep little SOL in it |
+| `LAUNCH_MAX_BUY_SOL`, `LAUNCH_MAX_PER_DAY` | optional caps on the first buy (default 0.5 SOL) and on API launches per day (default 20) |
 | `FOUNDER_MINT` | optional: the mint address of the pad's own first coin, shown live on the home page and badged as the founder coin (it must be registered with this server) |
 | `CRANK_INTERVAL` | seconds between price samples, default 15 |
 
@@ -45,6 +48,15 @@ Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote
 ## Launch form
 
 The launch form takes a logo (drag and drop, with a live preview), a name, symbol, description and optional website, X (Twitter) and Telegram links. Links are checked on the server: https only, X and Telegram links must be on those sites, and a bare handle becomes a profile link. They are saved in the coin's metadata file and shown on its coin page.
+
+## Launch API
+
+`POST /api/launch` with the `x-api-key` header (`LAUNCH_API_KEY`). JSON body: `name`, `symbol`, optional `description`, `image` (data URL), `website`, `twitter`, `telegram`, `raiseSol` (1 to 10, default 3), `buySol` (first buy, default 0), `pathId` (default `devnet-fast`), `creator`.
+
+- **With `creator`** (a wallet address): the server builds the transactions and signs them with the new coin's own key, then returns them as base64 (`transactions`, `blockhash`, `lastValidBlockHeight`). You sign each with the creator wallet, send them in order, and `POST /api/register` with `mint`, `pool`, `name`, `symbol`, `pathId`, `metaId`. The server never holds that key.
+- **Without `creator`**: the server signs with `LAUNCHER_KEY`, sends, and starts tracking the coin itself. The response has `signatures` and `registered`.
+
+Every transaction passes the same guard as the launch page (create this one coin, spend at most the first buy). A coin launched this way is a normal LaunchLab coin: other wallets or apps buy it on its Raydium pool, and the tracker follows it once registered. `examples/launch.mjs` shows both modes. **Not yet run on devnet**; the Raydium SDK part could not be run where this was written.
 
 ## The founder coin's look
 

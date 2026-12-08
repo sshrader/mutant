@@ -37,24 +37,59 @@ function cleanLink(kind, raw) {
   if (kind === 'telegram' && !['t.me', 'telegram.me'].includes(host)) throw new Error('The Telegram link must be on t.me.');
   u.protocol = 'https:'; u.hash = ''; return u.href;
 }
+class ApiErr extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+// Writes a coin's metadata file (and image) and returns where it lives. Shared by the launch page and the launch API.
+function makeMeta(a, base) {
+  const name = String(a.name || '').trim().slice(0, 32), symbol = String(a.symbol || '').trim().slice(0, 10), description = String(a.description || '').trim().slice(0, 500);
+  if (!name || !symbol) throw new ApiErr(400, 'Name and symbol are required.');
+  let links; try { links = { website: cleanLink('website', a.website), twitter: cleanLink('twitter', a.twitter), telegram: cleanLink('telegram', a.telegram) }; } catch (e) { throw new ApiErr(400, e.message); }
+  const id = crypto.randomBytes(8).toString('hex'); let image = base + '/favicon.svg';
+  const m = /^data:image\/(?:png|jpe?g|gif|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(a.image || ''));
+  let buf = null, ext = null;
+  if (a.image) {
+    buf = m ? Buffer.from(m[1], 'base64') : null; ext = buf && sniff(buf);
+    if (!ext || buf.length > MAX_IMG) throw new ApiErr(400, 'Add a PNG, JPG, GIF or WEBP image under 3 MB.');
+  }
+  fs.mkdirSync(META(), { recursive: true });
+  if (buf) { fs.writeFileSync(path.join(META(), id + '.' + ext), buf); image = base + '/images/' + id + '.' + ext; }
+    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify(Object.assign({ name, symbol, description, image, external_url: base, createdOn: base, evolving: !a.image }, links.website ? { website: links.website } : {}, links.twitter ? { twitter: links.twitter } : {}, links.telegram ? { telegram: links.telegram } : {}, { extensions: Object.fromEntries(Object.entries(links).filter((x) => x[1])) })));
+  return { id, uri: base + '/metadata/' + id + '.json', image };
+}
 function createMetadata(req, res) {
   let body = '', over = false; req.on('data', (d) => { body += d; if (body.length > MAX_IMG * 1.4 + 5000) { over = true; req.destroy(); } });
   req.on('end', () => {
     if (over) return json(res, 413, { error: 'Image too large (3 MB max).' });
     let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
-    const name = String(a.name || '').trim().slice(0, 32), symbol = String(a.symbol || '').trim().slice(0, 10), description = String(a.description || '').trim().slice(0, 500);
-    if (!name || !symbol) return json(res, 400, { error: 'Name and symbol are required.' });
-    let links; try { links = { website: cleanLink('website', a.website), twitter: cleanLink('twitter', a.twitter), telegram: cleanLink('telegram', a.telegram) }; } catch (e) { return json(res, 400, { error: e.message }); }
-    const base = originOf(req), id = crypto.randomBytes(8).toString('hex'); let image = base + '/favicon.svg';
-    fs.mkdirSync(META(), { recursive: true });
-    const m = /^data:image\/(?:png|jpe?g|gif|webp);base64,([A-Za-z0-9+\/=]+)$/.exec(String(a.image || ''));
-    if (a.image) {
-      const buf = m ? Buffer.from(m[1], 'base64') : null, ext = buf && sniff(buf);
-      if (!ext || buf.length > MAX_IMG) return json(res, 400, { error: 'Add a PNG, JPG, GIF or WEBP image under 3 MB.' });
-      fs.writeFileSync(path.join(META(), id + '.' + ext), buf); image = base + '/images/' + id + '.' + ext;
-    }
-    fs.writeFileSync(path.join(META(), id + '.json'), JSON.stringify(Object.assign({ name, symbol, description, image, external_url: base, createdOn: base, evolving: !a.image }, links.website ? { website: links.website } : {}, links.twitter ? { twitter: links.twitter } : {}, links.telegram ? { telegram: links.telegram } : {}, { extensions: Object.fromEntries(Object.entries(links).filter((x) => x[1])) })));
-    json(res, 201, { id, uri: base + '/metadata/' + id + '.json', image });
+    try { json(res, 201, makeMeta(a, originOf(req))); } catch (e) { json(res, e.code || 400, { error: e.message }); }
+  });
+}
+// ---- the launch API: POST /api/launch with an API key. Off unless LAUNCH_API_KEY is set on the server. ----
+const launchDay = () => path.join(DATA(), 'launch-count.json');
+function launchApi(req, res) {
+  const key = process.env.LAUNCH_API_KEY;
+  if (!key) return json(res, 503, { error: 'The launch API is switched off. Set LAUNCH_API_KEY on the server to turn it on.' });
+  const given = String(req.headers['x-api-key'] || (/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '');
+  const ha = crypto.createHash('sha256').update(given).digest(), hb = crypto.createHash('sha256').update(key).digest();
+  if (!crypto.timingSafeEqual(ha, hb)) return json(res, 401, { error: 'Missing or wrong API key. Send it as the x-api-key header.' });
+  let body = '', over = false; req.on('data', (d) => { body += d; if (body.length > MAX_IMG * 1.4 + 8000) { over = true; req.destroy(); } });
+  req.on('end', async () => {
+    if (over) return json(res, 413, { error: 'Image too large (3 MB max).' });
+    let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
+    try {
+      const lim = { maxBuySol: +process.env.LAUNCH_MAX_BUY_SOL || 0.5, maxPerDay: +process.env.LAUNCH_MAX_PER_DAY || 20, minRaise: 1, maxRaise: 10 };
+      const raiseSol = a.raiseSol === undefined ? 3 : +a.raiseSol, buySol = a.buySol === undefined ? 0 : +a.buySol;
+      if (!(raiseSol >= lim.minRaise && raiseSol <= lim.maxRaise)) throw new ApiErr(400, 'raiseSol must be between ' + lim.minRaise + ' and ' + lim.maxRaise + '.');
+      if (!(buySol >= 0 && buySol <= lim.maxBuySol)) throw new ApiErr(400, 'buySol must be between 0 and ' + lim.maxBuySol + ' (LAUNCH_MAX_BUY_SOL).');
+      if (a.creator !== undefined && !MINT_RE.test(String(a.creator))) throw new ApiErr(400, 'creator is not a wallet address.');
+      const pathId = String(a.pathId || 'devnet-fast'); if (!E.loadPaths().some((x) => x.id === pathId && x.network === 'devnet')) throw new ApiErr(400, 'Unknown devnet evolution path.');
+      const today = new Date().toISOString().slice(0, 10); let c = { day: today, n: 0 }; try { c = JSON.parse(fs.readFileSync(launchDay(), 'utf8')); } catch (e) {}
+      if (c.day !== today) c = { day: today, n: 0 };
+      if (c.n >= lim.maxPerDay) throw new ApiErr(429, 'Daily launch limit reached (' + lim.maxPerDay + '). Raise LAUNCH_MAX_PER_DAY to allow more.');
+      const meta = makeMeta(a, originOf(req)); // validates the name, symbol, links and image before anything touches the chain
+      const out = await (module.exports.launchFn || ((o) => import('./lib/launcher.mjs').then((L) => L.run(o))))({ creator: a.creator, name: String(a.name).trim().slice(0, 32), symbol: String(a.symbol).trim().slice(0, 10), uri: meta.uri, raiseSol, buySol, pathId, metaId: meta.id });
+      c.n++; fs.mkdirSync(DATA(), { recursive: true }); fs.writeFileSync(launchDay(), JSON.stringify(c));
+      json(res, 201, Object.assign({ metaId: meta.id, uri: meta.uri, image: meta.image, name: String(a.name).trim().slice(0, 32), symbol: String(a.symbol).trim().slice(0, 10), pathId, coinPage: out.mint ? originOf(req) + '/coin/' + out.mint : null }, out));
+    } catch (e) { json(res, e.code || 400, { error: String(e.message || e) }); }
   });
 }
 function serveMeta(p, req, res) {
@@ -145,6 +180,7 @@ const server = http.createServer((req, res) => {
     return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER() });
   }
   if (p === '/api/metadata' && req.method === 'POST') return createMetadata(req, res);
+  if (p === '/api/launch' && req.method === 'POST') return launchApi(req, res);
   if (req.method === 'GET' && serveMeta(p, req, res)) return;
   if (p === '/api/register' && req.method === 'POST') {
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 2000) req.destroy(); });

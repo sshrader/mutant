@@ -223,5 +223,25 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     for (let n = 0; n < 5; n++) { const svg = Gn.creatureSvg(a, n); assert(svg.startsWith('<svg') && svg.endsWith('</svg>')); assert(svg.includes('<animate'), 'it shimmers'); }
     assert.notStrictEqual(Gn.creatureSvg(a, 4), Gn.creatureSvg(Gn.genomeFromMint('SameMint'), 4));
   });
+  await t('the launch API: off without a key, key required, limits, metadata, both modes', async () => {
+    process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); delete process.env.LAUNCH_API_KEY; process.env.LAUNCH_MAX_PER_DAY = '2';
+    const server = require('../server.js'); const seen = []; server.launchFn = async (o) => { seen.push(o); return o.creator ? { mode: 'unsigned', mint: 'M'.repeat(44), pool: 'P'.repeat(44), transactions: ['AAAA'] } : { mode: 'signed', mint: 'M'.repeat(44), pool: 'P'.repeat(44), signatures: ['s'], registered: true }; };
+    await new Promise((r) => server.listen(0, r)); const port = server.address().port;
+    const call = (b, key) => new Promise((r) => { const q = http.request({ port, path: '/api/launch', method: 'POST', headers: key ? { 'x-api-key': key } : {} }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r({ s: res.statusCode, b: JSON.parse(x) })); }); q.end(JSON.stringify(b)); });
+    assert.strictEqual((await call({ name: 'A', symbol: 'A' }, 'k')).s, 503, 'switched off until a key is set');
+    process.env.LAUNCH_API_KEY = 'secret-key';
+    assert.strictEqual((await call({ name: 'A', symbol: 'A' })).s, 401); assert.strictEqual((await call({ name: 'A', symbol: 'A' }, 'wrong')).s, 401);
+    assert.strictEqual((await call({ name: '', symbol: 'A' }, 'secret-key')).s, 400, 'name and symbol are required');
+    assert.strictEqual((await call({ name: 'A', symbol: 'A', buySol: 5 }, 'secret-key')).s, 400, 'first buy is capped'); assert.strictEqual((await call({ name: 'A', symbol: 'A', raiseSol: 99 }, 'secret-key')).s, 400);
+    assert.strictEqual((await call({ name: 'A', symbol: 'A', creator: 'not a wallet' }, 'secret-key')).s, 400); assert.strictEqual((await call({ name: 'A', symbol: 'A', pathId: 'nope' }, 'secret-key')).s, 400);
+    assert.strictEqual((await call({ name: 'A', symbol: 'A', twitter: 'https://evil.com/x' }, 'secret-key')).s, 400, 'links are cleaned like the launch page');
+    assert.strictEqual(seen.length, 0, 'nothing reached the chain code for rejected requests');
+    const u = await call({ name: 'Bot Coin', symbol: 'BOT', description: 'd', creator: '22A8eNz1111111111111111111111111111111PTR1'.slice(0, 44), buySol: 0.1, twitter: '@botcoin' }, 'secret-key');
+    assert.strictEqual(u.s, 201); assert.strictEqual(u.b.mode, 'unsigned'); assert(/\/metadata\/[a-f0-9]{16}\.json$/.test(u.b.uri)); assert.strictEqual(seen[0].buySol, 0.1); assert.strictEqual(seen[0].raiseSol, 3); assert.strictEqual(seen[0].pathId, 'devnet-fast');
+    const sg = await call({ name: 'Bot Two', symbol: 'BT2' }, 'secret-key'); assert.strictEqual(sg.s, 201); assert.strictEqual(sg.b.mode, 'signed'); assert.strictEqual(seen[1].creator, undefined);
+    assert.strictEqual((await call({ name: 'Bot Three', symbol: 'BT3' }, 'secret-key')).s, 429, 'daily limit');
+    const doc = JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'meta', u.b.metaId + '.json'), 'utf8')); assert.strictEqual(doc.twitter, 'https://x.com/botcoin');
+    server.close(); delete server.launchFn; delete process.env.LAUNCH_API_KEY; delete process.env.LAUNCH_MAX_PER_DAY; delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
