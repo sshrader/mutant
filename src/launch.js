@@ -186,5 +186,19 @@ async function claimFlow(kind, { wallet, user, platform }, step) {
   const after = await conn.getBalance(userKey);
   return { sigs, gainedSol: (after - before) / LAMPORTS_PER_SOL };
 }
+// What the fee vaults hold right now, in SOL: the connected wallet's creator fees (across all its launches) and the platform's. These are the amounts
+// the claim buttons would collect. During Raydium's fee vault move both the old and the new vault address are read and added up. Null means the
+// vault does not exist yet (nothing has ever been paid into it), which is zero.
+export async function feesAvailable({ user, platform }) {
+  const { conn } = await open(net()), program = launchProgram();
+  const read = async (pair) => {
+    let sum = 0;
+    for (const k of new Set([pair.sdk.toBase58(), pair.upgraded.toBase58()])) { try { sum += Number((await conn.getTokenAccountBalance(new PublicKey(k))).value.amount) / LAMPORTS_PER_SOL; } catch (e) { /* no such account */ } }
+    return sum;
+  };
+  const out = { creatorSol: await read(vaultPair.creator(program, new PublicKey(user), NATIVE_MINT)) };
+  if (platform) out.platformSol = await read(vaultPair.platform(program, new PublicKey(platform), NATIVE_MINT));
+  return out;
+}
 export const claimCreatorFees = (o, step) => claimFlow('creator', o, step);
 export const claimPlatformFees = (o, step) => claimFlow('platform', o, step);
