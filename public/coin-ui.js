@@ -21,7 +21,7 @@
     var cur = p.stages[st], next = p.stages[st + 1], forms = function (i) { return G.formFor(i, n); };
     var pct = next && last ? Math.max(0, Math.min(100, Math.round((last.cap - cur.threshold) / (next.threshold - cur.threshold) * 100))) : (next ? 0 : 100);
     var ev = {}; data.progress.events.forEach(function (e) { ev[e.stage] = e.t; });
-    var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · devnet</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
+    var h = '<header class="hero" style="padding:40px 0 10px"><div class="r" style="align-items:center"><div><div class="mono">' + esc(p.name) + ' path · devnet' + (data.founder ? ' · <span class="okc">founder coin</span>' : '') + '</div><h1 style="margin:6px 0">' + esc(data.job.name) + ' <span class="grad">$' + esc(data.job.symbol) + '</span></h1>' +
       '<div class="mono2 lmut">' + esc(mint) + '</div>' +
       '<div class="lrow" style="margin-top:14px">' + gn.traits.map(function (t) { return '<span class="pill" style="background:#15122b;color:var(--txt);border:1px solid var(--line2)">' + esc(t[0]) + ': ' + esc(t[1]) + '</span>'; }).join('') + '</div>' +
       metaBlock() +

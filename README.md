@@ -29,6 +29,7 @@ One-time setup, by the site owner: open the site, connect the wallet that should
 | `DEVNET_RPC_PUBLIC` | optional RPC the browser should use (avoid a key you cannot expose) |
 | `PUBLIC_URL` | the site's https address, used in the platform's metadata |
 | `DATA_DIR` | a volume path, to keep the coin list and progress across redeploys |
+| `FOUNDER_MINT` | optional: the mint address of the pad's own first coin, shown live on the home page and badged as the founder coin (it must be registered with this server) |
 | `CRANK_INTERVAL` | seconds between price samples, default 15 |
 
 The crank cannot read a graduated pool yet, so keep buys under the raise target (3 SOL by default).

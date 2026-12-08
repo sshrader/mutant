@@ -80,6 +80,7 @@ function serveMeta(p, req, res) {
   });
   return true;
 }
+const FOUNDER = () => process.env.FOUNDER_MINT || null; // the pad's own flagship coin, shown on the home page
 const community = require('./lib/community.js');
 const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, recentTxs: (a, t) => (module.exports.recentFn || ((x, y) => chain().then((c) => c.recentTxs(x, y))))(a, t), getTx: (sig) => (module.exports.txFn || ((x) => chain().then((c) => c.getTx(x))))(sig), holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
 let lib; const chain = () => (lib = lib || import('./lib/chain.mjs'));
@@ -96,7 +97,7 @@ const server = http.createServer((req, res) => {
     const job = jobByMint(mm[1]); if (!job) return json(res, 404, { error: 'This server is not watching that coin.' });
     const pr = readProgress(job.id) || {}, pd = pathOf(job);
     let md = {}; try { md = JSON.parse(fs.readFileSync(path.join(META(), String(job.metaId || '') + '.json'), 'utf8')); } catch (e) { /* older coins have none */ }
-    return json(res, 200, { meta: { description: md.description || '', website: md.website || '', twitter: md.twitter || '', telegram: md.telegram || '', hasImage: !!md.image && md.evolving === false }, job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
+    return json(res, 200, { founder: job.mint === FOUNDER(), meta: { description: md.description || '', website: md.website || '', twitter: md.twitter || '', telegram: md.telegram || '', hasImage: !!md.image && md.evolving === false }, job: { mint: job.mint, pool: job.pool, name: job.name, symbol: job.symbol, pathId: job.pathId, createdAt: job.createdAt }, path: pd, witnesses: Object.fromEntries(Object.entries(readWitness(job.id)).map(([k, w]) => [k, { t: w.t, count: w.count, holders: (w.holders || []).slice(0, 12).map((h) => h.owner) }])), progress: { state: pr.state || { stage: 0, expressedAt: [0] }, events: pr.events || [], samples: (pr.samples || []).slice(-60), lastError: pr.lastError || null, lastReason: pr.lastReason || null } });
   }
   if (req.method === 'GET' && (p === '/launch' || p === '/how')) { p = p + '.html'; }
   if (req.method === 'GET' && /^\/coin\/[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p)) { p = '/coin.html'; }
@@ -131,16 +132,16 @@ const server = http.createServer((req, res) => {
   if (p === '/api/coins' && req.method === 'GET') {
     const dir = process.env.DATA_DIR || path.join(__dirname, 'data'); let jobs = {};
     try { jobs = JSON.parse(fs.readFileSync(path.join(dir, 'jobs.json'), 'utf8')); } catch (e) {}
-    const coins = Object.values(jobs).sort((a, b) => b.createdAt - a.createdAt).slice(0, 60).map((j) => {
+    const coins = Object.values(jobs).sort((a, b) => (b.mint === FOUNDER()) - (a.mint === FOUNDER()) || b.createdAt - a.createdAt).slice(0, 60).map((j) => {
       let pr = null; try { pr = JSON.parse(fs.readFileSync(path.join(dir, 'progress', j.id + '.json'), 'utf8')); } catch (e) {}
       const last = pr && pr.samples && pr.samples[pr.samples.length - 1];
-      return { id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, form: formOf(j), stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null, error: pr ? pr.lastError || null : 'tracker has not started', note: pr ? pr.lastReason : null };
+      return { founder: j.mint === FOUNDER(), id: j.id, mint: j.mint, name: j.name, symbol: j.symbol, form: formOf(j), stage: pr && pr.state ? pr.state.stage : 0, cap: last ? last.cap : null, error: pr ? pr.lastError || null : 'tracker has not started', note: pr ? pr.lastReason : null };
     });
     return json(res, 200, { coins });
   }
   if (p === '/api/config' && req.method === 'GET') {
     // The browser needs the platform account (PLATFORM_ID) and, optionally, a private devnet RPC. No platform yet means the owner can create one from the page.
-    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null });
+    return json(res, 200, { platform: process.env.PLATFORM_ID || null, rpc: process.env.DEVNET_RPC_PUBLIC || null, publicUrl: process.env.PUBLIC_URL || null, founder: FOUNDER() });
   }
   if (p === '/api/metadata' && req.method === 'POST') return createMetadata(req, res);
   if (req.method === 'GET' && serveMeta(p, req, res)) return;

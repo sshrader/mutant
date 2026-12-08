@@ -207,5 +207,13 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const none = await post({ name: 'A', symbol: 'B' }); assert.strictEqual((await get('/metadata/' + none.b.id + '.json')).website, undefined);
     server.close(); delete process.env.DATA_DIR;
   });
+  await t('the founder coin is flagged in the config and the coin list, and listed first', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')); process.env.DATA_DIR = dir; fs.mkdirSync(path.join(dir, 'progress'), { recursive: true });
+    const A = 'ENU69GjmdEQRCNZQxh3HaTgMfeGBGgtuUyWoCbQztYWt', B = '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', job = (m, t) => ({ id: m.slice(0, 12), mint: m, pool: 'P'.repeat(44), name: m.slice(0, 3), symbol: 'X', pathId: 'devnet-fast', createdAt: t });
+    fs.writeFileSync(path.join(dir, 'jobs.json'), JSON.stringify({ a: job(A, 1), b: job(B, 5) })); process.env.FOUNDER_MINT = A;
+    const server = require('../server.js'); await new Promise((r) => server.listen(0, r)); const port = server.address().port, get = (u) => new Promise((r) => http.get({ port, path: u }, (res) => { let x = ''; res.on('data', (d) => (x += d)); res.on('end', () => r(JSON.parse(x))); }));
+    assert.strictEqual((await get('/api/config')).founder, A); const list = (await get('/api/coins')).coins; assert.strictEqual(list[0].mint, A, 'older, but first'); assert.strictEqual(list[0].founder, true); assert.strictEqual(list[1].founder, false);
+    delete process.env.FOUNDER_MINT; assert.strictEqual((await get('/api/config')).founder, null); server.close(); delete process.env.DATA_DIR;
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
