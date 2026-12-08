@@ -170,7 +170,7 @@ async function showFees(){
   if(!L||!L.feesAvailable){el.textContent='';return}
   el.textContent='Checking the fee vaults…';
   try{var f=await L.feesAvailable({user:addr,platform:plat()});
-    el.innerHTML='Waiting for you as a creator: <b>'+sol(f.creatorSol)+' SOL</b>'+(f.platformSol!==undefined?' · Platform fees in the vault: <b>'+sol(f.platformSol)+' SOL</b> (only the platform fee wallet can claim these)':'')+'<br><span class="lmut">Fees build up as people trade and are only paid out when you claim. Amounts are read from the chain just now and are not refreshed on their own.</span>'}
+    el.innerHTML='Waiting for you as a creator: <b>'+sol(f.creatorSol)+' SOL</b>'+(f.platformSol!==undefined?' · Platform fees in the vault: <b>'+sol(f.platformSol)+' SOL</b> (only the platform fee wallet can claim these)':'')+'<br><span class="lmut">Fees build up as people trade and are only paid out when you claim. Amounts are read from the chain just now and are not refreshed on their own.</span><br><span class="lmut mono2">Vault detail: creator old address '+sol(f.creatorOld||0)+', new address '+sol(f.creatorNew||0)+(f.platformSol!==undefined?' · platform old '+sol(f.platformOld||0)+', new '+sol(f.platformNew||0):'')+'</span>'}
   catch(e){el.textContent='Could not read the fee vaults: '+(e&&e.message||e)}}
 if($('feeref'))$('feeref').onclick=showFees;
 claimer('cfee','creator','claimCreatorFees');claimer('pfee','platform','claimPlatformFees');

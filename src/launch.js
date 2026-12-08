@@ -45,7 +45,9 @@ async function sendBuilt(conn, wallet, built, guardOpts, step, label) {
     const { program, platform, user } = guardOpts, pairs = [vaultPair.platform(program, platform, NATIVE_MINT), vaultPair.creator(program, user, NATIVE_MINT)];
     let sim = await simulate(built.txs[0]);
     // InvalidInput (6002) on a buy or sell: this program version wants the newer fee vault addresses.
-    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /(buy|sell)_exact_in|claim_\w*fee|Claim\w*Fee/i.test(l))) {
+    // A claim that fails with 2505 (the vault it was pointed at holds nothing) is tried once more with the newer vault addresses too: the fees may be in the new vault.
+    const errText = JSON.stringify(sim.value.err || ''), vaultErr = (/"Custom":6002/.test(errText) && (sim.value.logs || []).some((l) => /(buy|sell)_exact_in|claim_\w*fee|Claim\w*Fee/i.test(l))) || (guardOpts.claim && /"Custom":2505/.test(errText));
+    if (sim.value.err && vaultErr) {
       const txs = [];
       for (let i = 0; i < built.txs.length; i++) { const tx = await withUpgradedVaults(conn, built.txs[i], program, pairs); if (guardOpts.claim) await checkClaimTx(conn, tx, { user, program }); else await checkLaunchTx(conn, tx, { ...guardOpts, first: i === 0 && guardOpts.first }); txs.push(tx); }
       built.txs = txs; sim = await simulate(built.txs[0]);
@@ -195,12 +197,12 @@ async function claimFlow(kind, { wallet, user, platform }, step) {
 export async function feesAvailable({ user, platform }) {
   const { conn } = await open(net()), program = launchProgram();
   const read = async (pair) => {
-    let sum = 0;
-    for (const k of new Set([pair.sdk.toBase58(), pair.upgraded.toBase58()])) { try { sum += Number((await conn.getTokenAccountBalance(new PublicKey(k))).value.amount) / LAMPORTS_PER_SOL; } catch (e) { /* no such account */ } }
-    return sum;
+    const part = async (k) => { try { return Number((await conn.getTokenAccountBalance(new PublicKey(k.toBase58()))).value.amount) / LAMPORTS_PER_SOL; } catch (e) { return 0; /* no such account */ } };
+    const oldV = await part(pair.sdk), newV = pair.upgraded.equals(pair.sdk) ? 0 : await part(pair.upgraded);
+    return { total: oldV + newV, oldV, newV };
   };
-  const out = { creatorSol: await read(vaultPair.creator(program, new PublicKey(user), NATIVE_MINT)) };
-  if (platform) out.platformSol = await read(vaultPair.platform(program, new PublicKey(platform), NATIVE_MINT));
+  const c = await read(vaultPair.creator(program, new PublicKey(user), NATIVE_MINT)), out = { creatorSol: c.total, creatorOld: c.oldV, creatorNew: c.newV };
+  if (platform) { const p = await read(vaultPair.platform(program, new PublicKey(platform), NATIVE_MINT)); out.platformSol = p.total; out.platformOld = p.oldV; out.platformNew = p.newV; }
   return out;
 }
 export const claimCreatorFees = (o, step) => claimFlow('creator', o, step);
