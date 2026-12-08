@@ -176,7 +176,10 @@ async function claimFlow(kind, { wallet, user, platform }, step) {
   if (!txs.length) throw new Error('Raydium built no claim transaction. There may be nothing to claim yet.');
   const opts = { user: userKey, mint: userKey, program, platform: platformKey, lamports: 0, first: false, claim: true };
   for (const tx of txs) await checkClaimTx(conn, tx, { user: userKey, program });
-  const sigs = await sendBuilt(conn, wallet, { txs }, opts, step, kind === 'platform' ? 'Claim platform fees' : 'Claim creator fees');
+  // Custom error 2505 is Anchor's "must be greater than" check; with Left: 0 it means the vault holds nothing yet.
+  let sigs;
+  try { sigs = await sendBuilt(conn, wallet, { txs }, opts, step, kind === 'platform' ? 'Claim platform fees' : 'Claim creator fees'); }
+  catch (e) { if (/"Custom":2505|0x9c9/.test(String((e && e.message) || e))) throw new Error('There are no fees to claim yet: the vault is empty. Fees build up as people trade your coins, then you can claim them.'); throw e; }
   // Claimed fees can land in the wallet's wrapped SOL account. Turning that back into plain SOL is a second, small transaction.
   const wsol = getAssociatedTokenAddressSync(NATIVE_MINT, userKey), info = await conn.getAccountInfo(wsol);
   if (info) {
