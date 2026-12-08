@@ -64,6 +64,8 @@ The launch form takes a logo (drag and drop, with a live preview), a name, symbo
 
 Every transaction passes the same guard as the launch page (create this one coin, spend at most the first buy). A coin launched this way is a normal LaunchLab coin: other wallets or apps buy it on its Raydium pool, and the tracker follows it once registered. `examples/launch.mjs` shows both modes. **Not yet run on devnet**; the Raydium SDK part could not be run where this was written.
 
+**After launch.** The launch form has an "After launch" menu (GMGN, Padre, Dexscreener, Birdeye, or stay on the page). On mainnet it defaults to GMGN and remembers the last choice. A tab is opened during the Launch click, which is when browsers allow it, and points at the site as soon as the coin exists; if the launch fails the tab is closed, and if the browser blocks pop-ups a button appears instead. It is off on devnet, where those sites cannot see the coin. The same approach as SpamPad.
+
 ## The founder coin's look
 
 The founder coin (`FOUNDER_MINT`) is drawn as its own species, Patient Zero: a gold and prismatic orb inside a double helix, with a seven-spike crown, a halo and orbiting satellites, and it still grows through all five forms. Ordinary coins can never get this species; it is only used when the server says a coin is the founder.

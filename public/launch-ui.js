@@ -8,10 +8,22 @@ function step(label){say(label);return function(state,detail){say('  '+(state===
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function provider(){return window.phantom&&window.phantom.solana||window.solana}
 function plat(){return cfg.platform||platform}
+// Trading sites a coin can be opened on right after launch (the mint goes on the end). Mainnet only: these sites cannot see devnet coins.
+var SITES={gmgn:{name:'GMGN',url:'https://gmgn.ai/sol/token/'},padre:{name:'Padre',url:'https://trade.padre.gg/trade/solana/'},dexscreener:{name:'Dexscreener',url:'https://dexscreener.com/solana/'},birdeye:{name:'Birdeye',url:'https://birdeye.so/token/',tail:'?chain=solana'}};
+// A tab opened during the Launch click (so the browser allows it) that says what it is waiting for. It is pointed at the site once the coin exists.
+function waitingTab(symbol,site){
+  var w=null;try{w=window.open('about:blank','_blank')}catch(e){}
+  if(w){try{w.document.title='Waiting for $'+symbol;w.document.body.style.cssText='font:16px sans-serif;padding:24px';w.document.body.textContent='Waiting for $'+symbol+' to launch. Approve it in your wallet; this tab then opens '+SITES[site].name+'.'}catch(e2){}}
+  return w}
+function afterChoice(){var s=$('after');return s&&SITES[s.value]&&mainnet()?s.value:''}
 function mainnet(){return cfg.network==='mainnet'}
 // Texts and fields that depend on the network: mainnet has no airdrop, a fixed raise target and its own evolution path.
 function applyNet(){
-  var sub=$('launchsub'),raise=$('raise'),sel=$('pathsel'),note=$('pathnote');
+  var sub=$('launchsub'),raise=$('raise'),sel=$('pathsel'),note=$('pathnote'),af=$('after');
+  if(af){
+    if(mainnet()){var saved=ls('mutant.after');af.value=(saved===''||(saved&&SITES[saved]))?saved:'gmgn';af.onchange=function(){ls('mutant.after',af.value)}}
+    else{af.value='';Array.prototype.forEach.call(af.options,function(o){if(o.value){o.disabled=true;o.textContent+=' (mainnet only)'}});if($('afternote'))$('afternote').textContent='These sites only show mainnet coins, so this is off on devnet.'}
+  }
   if(cfg.paths&&cfg.paths.length&&sel){sel.innerHTML=cfg.paths.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+' (hold '+(p.holdSeconds>=120?Math.round(p.holdSeconds/60)+' min':p.holdSeconds+' s')+')</option>'}).join('');sel.value=cfg.defaultPath||sel.value}
   if(mainnet()){
     if(sub)sub.textContent='Connect your Solana wallet and launch from it: your wallet approves the launch and your first buy, and the server never sees a key. This is mainnet: it uses real SOL.';
@@ -87,7 +99,8 @@ function initForm(){
   preview();
 }
 async function go(){
-  busy=true;updateGo();$('formerr').textContent='';
+  var site=afterChoice(),tab=site?waitingTab($('symbol').value.trim()||'your coin',site):null; // before any await, while the click still counts
+  busy=true;updateGo();$('formerr').textContent='';$('afterout').textContent='';
   try{
     say('Saving the coin details');
     var image='';var f=imgFile;
@@ -97,9 +110,17 @@ async function go(){
     var r=await L.launchToken({wallet:wallet,user:addr,platform:plat(),name:$('name').value.trim(),symbol:$('symbol').value.trim(),uri:meta.uri,raiseSol:mainnet()?cfg.raiseSol:+$('raise').value,buySol:+$('buy').value},step);
     say('LAUNCHED '+r.mint+'\nstart cap '+r.startCapSol.toFixed(3)+' SOL, raise target '+r.raiseTargetSol+' SOL'+(!mainnet()&&r.startCapSol>=2?'\nWARNING: start cap is at or above the first stage (2 SOL). Launch again with a smaller raise.':''));
     coin={mint:r.mint,pool:r.pool,name:$('name').value.trim(),symbol:$('symbol').value.trim(),pathId:$('pathsel').value,metaId:meta.id};ls('mutant.coin',JSON.stringify(coin));
+    if(site){
+      var to=SITES[site],gu=to.url+r.mint+(to.tail||''),opened=false;
+      try{if(tab&&!tab.closed){try{tab.opener=null}catch(e7){}tab.location.href=gu;opened=true}}catch(e5){}
+      tab=null;var a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener';a.href=gu;a.textContent=opened?to.name+' opened in a new tab. Open it again':'Open on '+to.name;$('afterout').appendChild(a);
+      if(!opened){var n=document.createElement('span');n.className='lmut';n.textContent='Your browser blocked the tab (pop-ups). Press the button, and allow pop-ups for this site.';$('afterout').appendChild(n)}
+      say(opened?'Opened '+to.name+' in a new tab. A brand-new coin can take a minute to show up there.':'Press the button to open '+to.name+'.');
+    }
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
     say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
   }catch(e){var em=e&&e.message||String(e);say('ERROR '+em);$('formerr').textContent=em}
+  if(tab){try{tab.close()}catch(e6){}} // the launch did not happen: close the waiting tab
   busy=false;drawWallet()}
 async function drawCoin(){
   var el=$('coin');if(!coin||!el)return;

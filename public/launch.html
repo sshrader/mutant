@@ -32,8 +32,10 @@
 <div class="fieldrow"><label class="fld grow">Raise target (SOL)<input id="raise" value="3" inputmode="decimal"></label><label class="fld grow">Your first buy (SOL)<input id="buy" value="0.1" inputmode="decimal"></label></div>
 <label class="fld">Evolution path<select id="pathsel"><option value="devnet-fast">Devnet fast (hold 60 s)</option><option value="devnet-test">Devnet test (hold 5 min)</option></select></label>
 <div class="note" id="pathnote">A small raise keeps the starting market cap under the first stage (2 SOL). Both paths evolve at 2 / 5 / 10 SOL market cap.</div></details>
+<label class="fld">After launch<select id="after" aria-label="After launch"><option value="">Stay on this page</option><option value="gmgn">Open the coin on GMGN</option><option value="padre">Open the coin on Padre</option><option value="dexscreener">Open the coin on Dexscreener</option><option value="birdeye">Open the coin on Birdeye</option></select></label>
+<div class="note" id="afternote">Opens a new tab as soon as the coin exists. If your browser blocks it, a button appears instead.</div>
 <div id="formerr" class="bad" role="alert"></div>
-<div class="lrow gorow"><button type="button" class="btn" id="go" disabled>Launch</button><span id="gonote" class="lmut"></span></div></div>
+<div class="lrow gorow"><button type="button" class="btn" id="go" disabled>Launch</button><span id="gonote" class="lmut"></span></div><div id="afterout" class="lrow"></div></div>
 <div class="lprev"><div class="box hud lbox"><h3>Preview</h3><div class="pv"><div class="pvimg" id="pvimg"><svg viewBox="0 0 26 30" width="44" height="50" aria-hidden="true"><path d="M4,2 C4,12 22,18 22,28" fill="none" stroke="#7df0dc" stroke-width="2.2" stroke-linecap="round"/><path d="M22,2 C22,12 4,18 4,28" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/></svg></div>
 <div class="pvname"><b id="pvname">Your coin</b> <span id="pvsym" class="lmut">$SYMBOL</span></div><p id="pvdesc" class="lmut">Your description shows here.</p><div id="pvlinks" class="lrow"></div></div>
 <div class="note">This is roughly how wallets and explorers will list it.</div></div></div>
