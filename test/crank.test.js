@@ -215,5 +215,13 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     assert.strictEqual((await get('/api/config')).founder, A); const list = (await get('/api/coins')).coins; assert.strictEqual(list[0].mint, A, 'older, but first'); assert.strictEqual(list[0].founder, true); assert.strictEqual(list[1].founder, false);
     delete process.env.FOUNDER_MINT; assert.strictEqual((await get('/api/config')).founder, null); server.close(); delete process.env.DATA_DIR;
   });
+  await t('the founder species cannot be reached from any mint address, and is stable', () => {
+    const Gn = require('../public/genome.js'); let any = false;
+    for (let i = 0; i < 2000; i++) { const g = Gn.genomeFromMint('mint' + i + 'x'.repeat(i % 7)); if (g.species > 4 || g.founder) any = true; }
+    assert.strictEqual(any, false, 'a normal coin never gets Patient Zero');
+    const a = Gn.genomeFromMint('SameMint', { founder: true }), b = Gn.genomeFromMint('SameMint', { founder: true }); assert.deepStrictEqual(a.traits, b.traits); assert.strictEqual(a.species, 5); assert(a.traits.some((x) => x[1] === 'Patient Zero'));
+    for (let n = 0; n < 5; n++) { const svg = Gn.creatureSvg(a, n); assert(svg.startsWith('<svg') && svg.endsWith('</svg>')); assert(svg.includes('<animate'), 'it shimmers'); }
+    assert.notStrictEqual(Gn.creatureSvg(a, 4), Gn.creatureSvg(Gn.genomeFromMint('SameMint'), 4));
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

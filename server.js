@@ -68,7 +68,7 @@ function serveMeta(p, req, res) {
       try {
         const doc = JSON.parse(data), job = Object.values(readJobs()).find((j) => j.metaId === m[2]);
         if (doc.evolving && job) {
-          const base = originOf(req), pd = pathOf(job), st = stageOf(job), gn = G.genomeFromMint(job.mint);
+          const base = originOf(req), pd = pathOf(job), st = stageOf(job), gn = gnOf(job.mint);
           doc.image = base + '/creature/' + job.mint + '.svg?s=' + st; doc.external_url = base + '/coin/' + job.mint;
           doc.attributes = [{ trait_type: 'Stage', value: pd ? pd.stages[Math.min(st, pd.stages.length - 1)].name : String(st) }].concat(gn.traits.map((t) => ({ trait_type: t[0], value: t[1] })));
           doc.properties = { files: [{ uri: doc.image, type: 'image/svg+xml' }], category: 'image' }; cache = 'public, max-age=30';
@@ -80,7 +80,8 @@ function serveMeta(p, req, res) {
   });
   return true;
 }
-const FOUNDER = () => process.env.FOUNDER_MINT || null; // the pad's own flagship coin, shown on the home page
+const FOUNDER = () => process.env.FOUNDER_MINT || null;
+const gnOf = (mint) => G.genomeFromMint(mint, { founder: !!FOUNDER() && mint === FOUNDER() }); // the pad's own flagship coin, shown on the home page
 const community = require('./lib/community.js');
 const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, recentTxs: (a, t) => (module.exports.recentFn || ((x, y) => chain().then((c) => c.recentTxs(x, y))))(a, t), getTx: (sig) => (module.exports.txFn || ((x) => chain().then((c) => c.getTx(x))))(sig), holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
 let lib; const chain = () => (lib = lib || import('./lib/chain.mjs'));
@@ -90,7 +91,7 @@ const server = http.createServer((req, res) => {
   if (mm) {
     const job = jobByMint(mm[1]), pd = pathOf(job), st = job ? stageOf(job) : Math.max(0, Math.min(9, +new URL(req.url, 'http://x').searchParams.get('s') || 0));
     res.writeHead(200, Object.assign({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=30', 'Access-Control-Allow-Origin': '*' }, HEAD));
-    return res.end(G.creatureSvg(G.genomeFromMint(mm[1]), G.formFor(st, pd ? pd.stages.length : 4), { bg: true, size: 512 }));
+    return res.end(G.creatureSvg(gnOf(mm[1]), G.formFor(st, pd ? pd.stages.length : 4), { bg: true, size: 512 }));
   }
   mm = (req.method === 'GET') && p.match(/^\/api\/coin\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
   if (mm) {
@@ -115,7 +116,7 @@ const server = http.createServer((req, res) => {
   if (mm) {
     const job = jobByMint(mm[1]), st = +mm[2], pd = pathOf(job); if (!job || !pd || st >= pd.stages.length) { res.writeHead(404, HEAD); return res.end('Not found'); }
     const pr = readProgress(job.id) || {}, reached = pr.state && pr.state.stage >= st, ev = (pr.events || []).find((e) => e.stage === st), wit = readWitness(job.id)[st], stg = pd.stages[st];
-    const creature = G.creatureSvg(G.genomeFromMint(job.mint), G.formFor(st, pd.stages.length)).replace('<svg ', '<svg x="50" y="70" width="500" height="490" ');
+    const creature = G.creatureSvg(gnOf(job.mint), G.formFor(st, pd.stages.length)).replace('<svg ', '<svg x="50" y="70" width="500" height="490" ');
     const line = (y, size, fill, txt, extra) => '<text x="620" y="' + y + '" font-family="Helvetica, Arial, sans-serif" font-size="' + size + '" fill="' + fill + '" ' + (extra || '') + '>' + escx(txt) + '</text>';
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#07050f"/><stop offset="1" stop-color="#140a2e"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#39ff88"/><stop offset="1" stop-color="#9d5cff"/></linearGradient></defs>' +
       '<rect width="1200" height="630" fill="url(#bg)"/><rect x="20" y="20" width="1160" height="590" rx="22" fill="none" stroke="#2a1f4d" stroke-width="2"/>' + creature +

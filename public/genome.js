@@ -8,11 +8,16 @@
   var SPECIES = ['Crown virus', 'Phage', 'Bacillus', 'Spirillum', 'Amoeba'], SURFACE = ['Smooth', 'Dotted', 'Ringed', 'Banded'], TIPS = ['Ball', 'Diamond', 'Fork'], CORES = ['Single', 'Twin', 'Triple'];
 
   // The genome picks a species and its variations. It does not change; the coin's form (0 to 4) decides how developed that species looks.
-  function genomeFromMint(mint) {
+  function genomeFromMint(mint, opts) {
     var seed = seedOf('mutant:' + String(mint)), r = rng(seed), hue = Math.floor(r() * 360), shift = 110 + Math.floor(r() * 130);
     var g = { species: Math.floor(r() * 5), hue: hue, accent: (hue + shift) % 360, drift: 5 + Math.floor(r() * 14), spikes: 10 + Math.floor(r() * 9), tip: Math.floor(r() * 3), surface: Math.floor(r() * 4), cores: 1 + Math.floor(r() * 3), rot: Math.floor(r() * 25) - 12, p1: r() * 6.28, p2: r() * 6.28, p3: r() * 6.28, strain: seed.toString(16).toUpperCase().padStart(8, '0').slice(0, 4) };
     var feat = [['Spikes', g.spikes + ' ' + TIPS[g.tip].toLowerCase() + ' tips'], ['Legs', '6 legs'], ['Flagella', 'up to 4'], ['Coil', 'tufted ends'], ['Reach', 'pseudopods']][g.species];
     g.traits = [['Species', SPECIES[g.species]], ['Color', HUES[Math.floor(hue / 45) % 8]], ['Core', CORES[g.cores - 1]], ['Surface', SURFACE[g.surface]], feat, ['Strain', 'MUT-' + g.strain]];
+    // The founder coin has its own species, Patient Zero. No mint address can map to it: it is only drawn when the server says this is the founder.
+    if (opts && opts.founder) {
+      g.species = 5; g.founder = true; g.rot = 0; g.cores = 3; g.surface = 0; g.strain = '0000';
+      g.traits = [['Edition', 'Founder, 1 of 1'], ['Species', 'Patient Zero'], ['Color', 'Prismatic'], ['Core', 'Origin'], ['Surface', 'Gilded'], ['Crown', '7 gold spikes'], ['Strain', 'MUT-0000']];
+    }
     return g;
   }
   // Which of the five drawn forms a stage uses, whatever the number of stages on the path.
@@ -53,7 +58,19 @@
     }
     o += '<g transform="rotate(' + g.rot + ' 110 128)">';
     var sp = g.species;
-    if (sp === 0) { // Crown virus: a sphere that grows a crown of spikes
+    if (sp === 5) { // Patient Zero: a gold and prismatic orb inside a double helix, with a crown, a halo and orbiting satellites. Founder only.
+      var fx = 110, fy = 124, amp = 34 + n * 7, R5 = 32 + n * 3.5, ph = g.p1, SIL = '#fff3c4', VIO = '#a78bfa', CY = '#7df0dc';
+      o += '<defs><radialGradient id="o' + id + '" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="' + GOLD + '"/><stop offset="1" stop-color="#7c3aed"><animate attributeName="stop-color" values="#7c3aed;#0ea5a5;#db2777;#7c3aed" dur="9s" repeatCount="indefinite"/></stop></radialGradient></defs>';
+      if (n >= 1) for (var rI = 0; rI <= 14; rI++) { var tt = rI / 14, yy = 34 + 172 * tt, xa = fx + amp * Math.sin(ph + tt * 2.5 * 2 * Math.PI); if (Math.abs(xa - fx) > 8) o += '<line x1="' + f1(xa) + '" y1="' + f1(yy) + '" x2="' + f1(2 * fx - xa) + '" y2="' + f1(yy) + '" stroke="' + SIL + '" stroke-opacity=".38" stroke-width="1.6"/>'; }
+      o += '<path d="' + helix(fx, amp, 34, 206, 2.5, ph) + '" fill="none" stroke="' + VIO + '" stroke-width="3.4" stroke-linecap="round" opacity=".95"/><path d="' + helix(fx, amp, 34, 206, 2.5, ph + Math.PI) + '" fill="none" stroke="' + GOLD + '" stroke-width="3.4" stroke-linecap="round"/>';
+      if (n >= 3) o += '<circle cx="' + fx + '" cy="' + fy + '" r="80" fill="none" stroke="' + GOLD + '" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="5 6"/>';
+      if (n >= 2) { var CL = 14 + (n - 2) * 7; for (var cI = 0; cI < 7; cI++) { var ca = (-150 + cI * 20) * Math.PI / 180, cl = CL + (cI === 3 ? 9 : cI % 2 ? 0 : 3), c0 = pt(fx, fy, R5 - 1, ca), c1 = pt(fx, fy, R5 + cl, ca); o += '<line x1="' + f1(c0[0]) + '" y1="' + f1(c0[1]) + '" x2="' + f1(c1[0]) + '" y2="' + f1(c1[1]) + '" stroke="' + GOLD + '" stroke-width="3.2" stroke-linecap="round"/><circle cx="' + f1(c1[0]) + '" cy="' + f1(c1[1]) + '" r="' + (cI === 3 ? 4.4 : 3.2) + '" fill="' + SIL + '" stroke="' + GOLD + '"/>'; } }
+      o += '<circle cx="' + fx + '" cy="' + fy + '" r="' + R5 + '" fill="url(#o' + id + ')" stroke="' + SIL + '" stroke-width="2.2"><animate attributeName="r" values="' + R5 + ';' + (R5 + 1.8) + ';' + R5 + '" dur="3.2s" repeatCount="indefinite"/></circle>';
+      o += '<circle cx="' + fx + '" cy="' + fy + '" r="' + f1(R5 * 0.62) + '" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/>';
+      [[0, -0.34], [-0.32, 0.22], [0.32, 0.22]].forEach(function (c) { o += '<circle cx="' + f1(fx + c[0] * R5) + '" cy="' + f1(fy + c[1] * R5) + '" r="' + f1(R5 * 0.2) + '" fill="#fff" fill-opacity=".92"/>'; });
+      if (n >= 3) { var sats = n >= 4 ? 3 : 2; o += '<g><animateTransform attributeName="transform" type="rotate" from="0 ' + fx + ' ' + fy + '" to="360 ' + fx + ' ' + fy + '" dur="14s" repeatCount="indefinite"/>'; for (var sI = 0; sI < sats; sI++) { var sp2 = pt(fx, fy, 80, sI * 2 * Math.PI / sats - 1); o += '<circle cx="' + f1(sp2[0]) + '" cy="' + f1(sp2[1]) + '" r="' + (n >= 4 ? 5.2 : 4.4) + '" fill="' + [CY, VIO, GOLD][sI] + '" stroke="#fff" stroke-opacity=".7"/>'; } o += '</g>'; }
+      if (n >= 4) [[44, 52], [182, 44], [190, 176], [38, 168]].forEach(function (c, i) { o += '<path d="M' + c[0] + ' ' + (c[1] - 7) + ' L' + (c[0] + 2) + ' ' + (c[1] - 2) + ' L' + (c[0] + 7) + ' ' + c[1] + ' L' + (c[0] + 2) + ' ' + (c[1] + 2) + ' L' + c[0] + ' ' + (c[1] + 7) + ' L' + (c[0] - 2) + ' ' + (c[1] + 2) + ' L' + (c[0] - 7) + ' ' + c[1] + ' L' + (c[0] - 2) + ' ' + (c[1] - 2) + ' Z" fill="' + SIL + '"><animate attributeName="opacity" values="1;.2;1" dur="' + (2.2 + i * 0.7) + 's" repeatCount="indefinite"/></path>'; });
+    } else if (sp === 0) { // Crown virus: a sphere that grows a crown of spikes
       var R = 46 + n * 2, k = g.spikes, cx = 110, cy = 128, L = [5, 13, 19, 23, 27][n], ring = function (cnt, off, len, col, w) {
         var t = '';
         for (var i = 0; i < cnt; i++) {

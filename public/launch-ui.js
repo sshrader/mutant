@@ -107,7 +107,7 @@ function loadCoins(){
   fetch('/api/coins').then(function(r){return r.json()}).then(function(j){
     if(!j.coins.length){g.innerHTML='<div class="lmut">No coins yet. Be the first to launch one.</div>';return}
     g.innerHTML=j.coins.map(function(c){var bars='';for(var i=0;i<4;i++)bars+='<i class="'+(i<=c.stage?'on':'')+'"></i>';
-      var th=window.MutantGenome?'<div class="thumb">'+window.MutantGenome.creatureSvg(window.MutantGenome.genomeFromMint(c.mint),c.form||0)+'</div>':'';
+      var th=window.MutantGenome?'<div class="thumb">'+window.MutantGenome.creatureSvg(window.MutantGenome.genomeFromMint(c.mint,{founder:!!c.founder}),c.form||0)+'</div>':'';
       return '<a class="coin hud" href="/coin/'+esc(c.mint)+'">'+th+'<b>'+esc(c.name)+'</b> <span class="lmut">$'+esc(c.symbol)+'</span>'+(c.founder?' <span class="tag live">Founder</span>':'')+'<div class="stage">'+bars+'</div><div class="lmut">'+esc(NAMES[c.stage]||c.stage)+(c.cap!=null?' · cap '+Number(c.cap).toFixed(2)+' SOL':'')+'</div>'+(c.error?'<div class="bad" style="font-size:12px;margin-top:6px">'+esc(c.error)+'</div>':'')+'</a>'}).join('');
   }).catch(function(){g.innerHTML='<div class="lmut">Could not load coins.</div>'});
 }

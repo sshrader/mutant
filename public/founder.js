@@ -4,7 +4,7 @@
   var el = document.getElementById('founder'), G = window.MutantGenome; if (!el || !G) return;
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function card(o) {
-    var st = o.stage, stages = o.path.stages, n = stages.length, next = stages[st + 1], cur = stages[st], gn = G.genomeFromMint(o.mint);
+    var st = o.stage, stages = o.path.stages, n = stages.length, next = stages[st + 1], cur = stages[st], gn = G.genomeFromMint(o.mint, { founder: !!o.live });
     var lo = cur.threshold || 0, fill = next ? Math.max(2, Math.min(100, Math.round(((o.cap || 0) - lo) / (next.threshold - lo) * 100))) : 100;
     var tag = o.live ? '<span class="pill">Founder coin</span>' : '<span class="pill" style="background:transparent;color:var(--mut,#9aa0c8);border:1px solid var(--line2)">Sample</span>';
     var inner = '<figure class="big">' + G.creatureSvg(gn, G.formFor(st, n)) + '</figure><div class="card hud"><div class="row"><span class="mono">' + (o.live ? 'The pad\'s first coin' : 'Sample specimen') + '</span>' + tag + '</div>' +

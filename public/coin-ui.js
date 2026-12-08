@@ -17,7 +17,7 @@
   }
   function draw() {
     if (!data) return;
-    var p = data.path, st = data.progress.state.stage, n = p.stages.length, gn = G.genomeFromMint(mint), last = data.progress.samples[data.progress.samples.length - 1];
+    var p = data.path, st = data.progress.state.stage, n = p.stages.length, gn = G.genomeFromMint(mint, { founder: !!data.founder }), last = data.progress.samples[data.progress.samples.length - 1];
     var cur = p.stages[st], next = p.stages[st + 1], forms = function (i) { return G.formFor(i, n); };
     var pct = next && last ? Math.max(0, Math.min(100, Math.round((last.cap - cur.threshold) / (next.threshold - cur.threshold) * 100))) : (next ? 0 : 100);
     var ev = {}; data.progress.events.forEach(function (e) { ev[e.stage] = e.t; });
@@ -25,7 +25,7 @@
       '<div class="mono2 lmut">' + esc(mint) + '</div>' +
       '<div class="lrow" style="margin-top:14px">' + gn.traits.map(function (t) { return '<span class="pill" style="background:#15122b;color:var(--txt);border:1px solid var(--line2)">' + esc(t[0]) + ': ' + esc(t[1]) + '</span>'; }).join('') + '</div>' +
       metaBlock() +
-      '<p class="lmut" style="margin-top:12px">Genome computed from the mint address. It never changes; only the form does.</p></div>' +
+      '<p class="lmut" style="margin-top:12px">' + (data.founder ? 'The founder coin has its own species, Patient Zero, which no other coin can have. It never changes; only the form does.' : 'Genome computed from the mint address. It never changes; only the form does.') + '</p></div>' +
       '<figure class="big" id="hero" style="margin:0">' + G.creatureSvg(gn, forms(st)) + '</figure></div></header>';
     h += '<section style="padding-top:10px"><div class="two"><div class="box hud lbox"><h3>Now</h3><div style="font:700 22px var(--head)">' + esc(cur.name) + '</div>' +
       '<div class="lmut">' + (last ? 'Market cap <b style="color:var(--txt)">' + last.cap.toFixed(3) + ' SOL</b> · liquidity ' + last.liquidity.toFixed(2) + ' SOL' : 'Waiting for the first reading…') + '</div>' +

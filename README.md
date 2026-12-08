@@ -45,3 +45,7 @@ Coins at Phase 2 get a holder room and a drop ledger; Phase 3 adds a holder vote
 ## Launch form
 
 The launch form takes a logo (drag and drop, with a live preview), a name, symbol, description and optional website, X (Twitter) and Telegram links. Links are checked on the server: https only, X and Telegram links must be on those sites, and a bare handle becomes a profile link. They are saved in the coin's metadata file and shown on its coin page.
+
+## The founder coin's look
+
+The founder coin (`FOUNDER_MINT`) is drawn as its own species, Patient Zero: a gold and prismatic orb inside a double helix, with a seven-spike crown, a halo and orbiting satellites, and it still grows through all five forms. Ordinary coins can never get this species; it is only used when the server says a coin is the founder.
