@@ -118,7 +118,7 @@ async function go(){
       say(opened?'Opened '+to.name+' in a new tab. A brand-new coin can take a minute to show up there.':'Press the button to open '+to.name+'.');
     }
     var reg=await (await fetch('/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(coin)})).json();
-    say(reg.ok?'the server is watching this coin':'ERROR registering: '+reg.error);drawCoin();loadCoins();
+    say(reg.ok?'the server is watching this coin'+(reg.founder?'\nThis is the FOUNDER coin.':''):'ERROR registering: '+reg.error);drawCoin();loadCoins();
   }catch(e){var em=e&&e.message||String(e);say('ERROR '+em);$('formerr').textContent=em}
   if(tab){try{tab.close()}catch(e6){}} // the launch did not happen: close the waiting tab
   busy=false;drawWallet()}
