@@ -243,5 +243,16 @@ const run = (scenario, store, id) => { const c = createCrank({ id: id || 'x', pa
     const doc = JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'meta', u.b.metaId + '.json'), 'utf8')); assert.strictEqual(doc.twitter, 'https://x.com/botcoin');
     server.close(); delete server.launchFn; delete process.env.LAUNCH_API_KEY; delete process.env.LAUNCH_MAX_PER_DAY; delete process.env.DATA_DIR;
   });
+  await t('FOUNDER_WALLET: the first coin by that wallet becomes the founder, once, and FOUNDER_MINT wins', async () => {
+    const F = require('../lib/founder.js'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-')), env = { FOUNDER_WALLET: 'WalletA' };
+    assert.strictEqual(F.current(dir, env), null, 'nobody yet');
+    assert.strictEqual(F.claim(dir, 'SomeoneElse', 'M0', env), false, 'another wallet cannot take it'); assert.strictEqual(F.claim(dir, null, 'M0', env), false, 'an unreadable creator cannot take it');
+    assert.strictEqual(F.claim(dir, 'WalletA', 'M1', env), true); assert.strictEqual(F.current(dir, env), 'M1');
+    assert.strictEqual(F.claim(dir, 'WalletA', 'M2', env), false, 'only the first one counts'); assert.strictEqual(F.current(dir, env), 'M1');
+    assert.strictEqual(F.current(dir, { FOUNDER_WALLET: 'WalletA', FOUNDER_MINT: 'Pinned' }), 'Pinned', 'FOUNDER_MINT overrides');
+    assert.strictEqual(F.claim(dir, 'WalletA', 'M3', { FOUNDER_WALLET: 'WalletA', FOUNDER_MINT: 'Pinned' }), false);
+    assert.strictEqual(F.current(dir, { FOUNDER_WALLET: 'WalletB' }), null, 'a different wallet variable does not inherit the old pick');
+    assert.strictEqual(F.current(dir, {}), null, 'no variables, no founder');
+  });
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();

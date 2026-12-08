@@ -32,6 +32,7 @@ One-time setup, by the site owner: open the site, connect the wallet that should
 | `LAUNCH_API_KEY` | optional: turns on `POST /api/launch` (off without it). Callers send it as the `x-api-key` header |
 | `LAUNCHER_KEY` | optional: a hot wallet's secret key (base58 or the solana-keygen JSON array). Only needed if the server should sign launches itself. Keep little SOL in it |
 | `LAUNCH_MAX_BUY_SOL`, `LAUNCH_MAX_PER_DAY` | optional caps on the first buy (default 0.5 SOL) and on API launches per day (default 20) |
+| `FOUNDER_WALLET` | optional: the wallet whose first coin (registered on this server after the variable is set) becomes the founder coin. The creator is read from the coin's pool account on chain, and the pick is saved in `DATA_DIR/founder.json` so it never changes. Set it just before launching the founder coin |
 | `FOUNDER_MINT` | optional: the mint address of the pad's own first coin, shown live on the home page and badged as the founder coin (it must be registered with this server) |
 | `CRANK_INTERVAL` | seconds between price samples, default 15 |
 

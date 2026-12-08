@@ -115,7 +115,7 @@ function serveMeta(p, req, res) {
   });
   return true;
 }
-const FOUNDER = () => process.env.FOUNDER_MINT || null;
+const FOUNDER = () => require('./lib/founder.js').current(DATA());
 const gnOf = (mint) => G.genomeFromMint(mint, { founder: !!FOUNDER() && mint === FOUNDER() }); // the pad's own flagship coin, shown on the home page
 const community = require('./lib/community.js');
 const ctxFor = () => ({ json, DATA, jobByMint, pathOf, readProgress, readWitness, recentTxs: (a, t) => (module.exports.recentFn || ((x, y) => chain().then((c) => c.recentTxs(x, y))))(a, t), getTx: (sig) => (module.exports.txFn || ((x) => chain().then((c) => c.getTx(x))))(sig), holdingOf: (mint, owner) => (module.exports.holdingFn || ((m, o) => chain().then((c) => c.holdingOf(m, o))))(mint, owner) });
@@ -185,7 +185,7 @@ const server = http.createServer((req, res) => {
   if (p === '/api/register' && req.method === 'POST') {
     let body = ''; req.on('data', (d) => { body += d; if (body.length > 2000) req.destroy(); });
     return req.on('end', () => { let a; try { a = JSON.parse(body); } catch (e) { return json(res, 400, { error: 'bad json' }); }
-      chain().then((d) => d.register(a)).then((r) => json(res, 200, { ok: true, id: r.job.id })).catch((e) => json(res, 400, { error: String(e.message || e) })); });
+      chain().then((d) => d.register(a)).then((r) => json(res, 200, { ok: true, id: r.job.id, founder: !!r.founder })).catch((e) => json(res, 400, { error: String(e.message || e) })); });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, HEAD); return res.end('Method not allowed'); }
   if (p === '/api/health') { res.writeHead(200, Object.assign({ 'Content-Type': 'application/json' }, HEAD)); return res.end('{"ok":true}'); }
